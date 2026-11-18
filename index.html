@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conciliadora de Cartões — Conversor CSV Tech Posto</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --muted:#5f6c7b; --line:#dfe4ea;
+  --pri:#0b5cad; --pri-ink:#fff; --ok:#1d7a46; --warn:#a15c00; --err:#b3261e; --hl:#fff6d6;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f2a44;color:#fff;padding:16px 20px}
+header h1{margin:0;font-size:19px;font-weight:650}
+header p{margin:4px 0 0;color:#c4d3e3;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input[type=text],input[type=number],select,textarea{font:inherit;padding:6px 8px;border:1px solid #c5cdd6;border-radius:6px;background:#fff;color:var(--ink)}
+input[type=number]{width:70px}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+button{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid #c5cdd6;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#f0f3f6}
+button.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600}
+button.pri:hover{background:#094c8f}
+button.danger{color:var(--err);border-color:#e3b6b2}
+button:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed #9fb3c8;border-radius:10px;padding:22px;text-align:center;color:var(--muted);background:#f9fbfd;cursor:pointer}
+.drop.over{border-color:var(--pri);background:#eaf2fb}
+.drop b{color:var(--ink)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tblwrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid #edf0f3;padding:4px 7px;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:#eef2f6;z-index:1}
+td.rn,th.rn{color:#8894a2;text-align:right;background:#fafbfc}
+tr.hdr td{background:var(--hl);font-weight:600}
+tr.skip td{color:#9aa5b1}
+.map{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(180px,1.6fr) minmax(120px,1fr) 70px minmax(110px,1fr);gap:6px 10px;align-items:center}
+.map .h{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600}
+.map .lbl{font-weight:600}
+.req{color:var(--err)}
+.sample{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--ok);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}.map{grid-template-columns:1fr 1fr}.map .h{display:none}}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.stat{background:#f6f8fa;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:130px}
+.stat .v{font-size:17px;font-weight:700}
+.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase}
+.tp{display:grid;grid-template-columns:auto 52px;gap:4px 10px;font-size:13px;align-items:center}
+.tp .n{font-family:ui-monospace,Consolas,monospace;background:#f1f4f7;border:1px solid #cfd7df;border-radius:4px;text-align:center;padding:1px 0}
+.msg{padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}
+.msg.err{background:#fdecea;color:var(--err)}
+.msg.warn{background:#fff4e0;color:var(--warn)}
+.msg.ok{background:#e7f5ec;color:var(--ok)}
+.hidden{display:none!important}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#eef2f6;font-size:12px;margin:2px 4px 2px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Conciliadora de Cartões — Conversor para CSV</h1>
+  <p>Transforma o relatório da adquirente (PDF, XLS ou XLSX) no CSV delimitado que o Tech Posto importa. Tudo é processado no seu navegador; nenhum arquivo sai do computador.</p>
+</header>
+<main>
+
+<!-- 1. PERFIL -->
+<section class="card">
+  <h2><span class="step">1</span> Perfil da adquirente</h2>
+  <div class="row">
+    <label class="f">Perfil salvo
+      <select id="selPerfil"></select>
+    </label>
+    <label class="f">Nome do perfil
+      <input type="text" id="nomePerfil" placeholder="ex.: SIPAG VENDAS" style="width:220px">
+    </label>
+    <button class="pri" id="btnSalvar">Salvar perfil</button>
+    <button class="danger" id="btnExcluir">Excluir</button>
+    <span style="flex:1"></span>
+    <button id="btnExportar">Exportar perfis</button>
+    <button id="btnImportar">Importar perfis</button>
+  </div>
+  <p class="muted small" style="margin:8px 0 0">Crie um perfil para cada relatório (ex.: SIPAG VENDAS, VOLUS RECEBIMENTO). O perfil guarda quais colunas do arquivo vão para cada campo do Tech Posto; da segunda vez em diante é só carregar o arquivo e baixar o CSV.</p>
+  <div id="boxIO" class="hidden" style="margin-top:10px">
+    <p class="small muted" id="ioHint"></p>
+    <textarea id="ioText" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button id="ioCopiar">Copiar</button>
+      <button id="ioBaixar">Baixar .json</button>
+      <label class="f hidden" id="ioFileWrap"><input type="file" id="ioFile" accept=".json,application/json"></label>
+      <button class="pri hidden" id="ioAplicar">Importar</button>
+      <button id="ioFechar">Fechar</button>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ARQUIVO -->
+<section class="card">
+  <h2><span class="step">2</span> Arquivo da adquirente</h2>
+  <div class="drop" id="drop">
+    <b>Arraste o arquivo aqui</b> ou clique para escolher<br>
+    <span class="small">PDF, XLS, XLSX, ODS, HTML ou CSV, e dá para enviar vários arquivos do mesmo relatório de uma vez</span>
+    <input type="file" id="fileIn" multiple accept=".pdf,.xls,.xlsx,.xlsm,.ods,.csv,.txt,.htm,.html" class="hidden">
+  </div>
+  <div id="fileInfo" class="small" style="margin-top:8px"></div>
+  <div id="fileMsgs"></div>
+  <div class="row" style="margin-top:8px" id="srcOpts">
+    <label class="f hidden" id="sheetWrap">Aba da planilha <select id="selSheet"></select></label>
+    <label class="f">Linha do cabeçalho <input type="number" id="hdrRow" min="1" value="1"></label>
+    <label class="f" id="gapWrap" title="Só para PDF: aumente se colunas diferentes estiverem sendo juntadas numa só; diminua se uma coluna estiver sendo quebrada em duas.">Separação de colunas no PDF
+      <input type="number" id="pdfGap" min="0.2" max="5" step="0.1" value="0.8">
+    </label>
+  </div>
+</section>
+
+<!-- 3. PRÉVIA ORIGEM -->
+<section class="card hidden" id="cardSrc">
+  <h2><span class="step">3</span> Conteúdo lido do arquivo <span class="muted small" id="srcCount" style="font-weight:400"></span></h2>
+  <div class="tblwrap"><table id="tblSrc"></table></div>
+  <p class="small muted" style="margin:6px 0 0">A linha amarela é o cabeçalho. Para o CSV só entram as linhas com <b>Data venda</b> e <b>Valor bruto</b> válidos, então totais, títulos e rodapés ficam de fora sozinhos.</p>
+</section>
+
+<!-- 4. MAPEAMENTO -->
+<section class="card hidden" id="cardMap">
+  <h2><span class="step">4</span> Ligar as colunas aos campos do Tech Posto</h2>
+  <div class="map" id="mapGrid"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div>
+      <div class="row">
+        <label class="f">Delimitador
+          <select id="optDelim"><option value=";">; (ponto e vírgula)</option><option value=",">, (vírgula)</option><option value="|">| (barra)</option><option value="\t">TAB</option></select>
+        </label>
+        <label class="f">Formato de data
+          <select id="optData"><option value="dmy">dd/mm/aaaa</option><option value="dmy2">dd/mm/aa</option><option value="iso">aaaa-mm-dd</option></select>
+        </label>
+        <label class="f">Decimal dos valores
+          <select id="optDec"><option value=",">vírgula (1234,56)</option><option value=".">ponto (1234.56)</option></select>
+        </label>
+        <label class="f">Codificação
+          <select id="optEnc"><option value="ansi">ANSI (Windows)</option><option value="utf8">UTF-8</option></select>
+        </label>
+      </div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px" class="small">
+        <label><input type="checkbox" id="optHdr" checked> Incluir linha de cabeçalho no CSV</label>
+        <label><input type="checkbox" id="optAcento" checked> Remover acentos (evita caracteres estranhos no Tech Posto)</label>
+        <label><input type="checkbox" id="optParc" checked> Parcela vazia ou "à vista" vira 1 de 1</label>
+        <label><input type="checkbox" id="optSemNeg"> <b>Desconsiderar linhas com valor bruto negativo</b> (estornos, taxas, ajustes)</label>
+        <label><input type="checkbox" id="optAbs"> Valores sempre positivos (remove sinal de negativo)</label>
+        <label><input type="checkbox" id="optNsuDig"> NSU e autorização só com números (tira letras, pontos e traços)</label>
+        <label>Cód. Autorização: usar só os últimos <input type="number" id="optAutUlt" min="0" max="20" style="width:55px"> dígitos, sem zeros à esquerda (0 = número completo)</label>
+        <label style="margin-left:22px"><input type="checkbox" id="optAutNsu"> aplicar a mesma regra ao NSU</label>
+        <label><input type="checkbox" id="optSplit"> <b>Desmembrar vendas parceladas</b>: uma linha por parcela (1ª, 2ª, 3ª…)</label>
+        <div class="row" id="splitOpts" style="margin-left:22px">
+          <label class="f">Vencimento das parcelas seguintes
+            <select id="optSplitInt"><option value="30">a cada 30 dias</option><option value="mes">mesmo dia nos meses seguintes</option></select>
+          </label>
+          <label class="f">Centavos da divisão
+            <select id="optSplitResto"><option value="first">na 1ª parcela</option><option value="last">na última parcela</option></select>
+          </label>
+          <label style="align-self:flex-end"><input type="checkbox" id="optSplitFds"> Sábado/domingo passa para segunda</label>
+        </div>
+        <p class="muted" style="margin:0 0 0 22px">Usa a coluna ligada em <b>Qtde Parcelas</b>. A 1ª parcela vence na data de vencimento do arquivo e o valor é dividido igualmente. Linhas que já trazem o número da parcela não são desmembradas de novo.</p>
+        <div id="trocaBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
+        <div id="horaBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
+        <div id="prazoBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
+      </div>
+    </div>
+    <div>
+      <div class="small" style="font-weight:600;margin-bottom:6px">Parametrização correspondente no Tech Posto</div>
+      <div class="tp" id="tpBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. RESULTADO -->
+<section class="card hidden" id="cardOut">
+  <h2><span class="step">5</span> CSV gerado</h2>
+  <div id="outMsgs"></div>
+  <div class="stats" id="stats"></div>
+  <div class="row" style="margin-bottom:10px">
+    <button class="pri" id="btnBaixar">Baixar CSV</button>
+    <button id="btnCopiar">Copiar CSV</button>
+    <span class="small muted" id="outName"></span>
+  </div>
+  <div class="tblwrap"><table id="tblOut"></table></div>
+  <details id="detIgn"><summary>Linhas ignoradas</summary><div class="tblwrap" style="margin-top:6px"><table id="tblIgn"></table></div></details>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================== Campos do Tech Posto ================== */
+const FIELDS = [
+  {k:'operadora', l:'Operadora', req:true, t:'text'},
+  {k:'tipo',      l:'Tipo/Modalidade (Operadora)', t:'text'},
+  {k:'captura',   l:'Captura (Operadora)', t:'text'},
+  {k:'nsu',       l:'NSU', req:true, t:'id'},
+  {k:'aut',       l:'Cód. Autorização', t:'id'},
+  {k:'nparc',     l:'Numero Parcela', t:'parc1'},
+  {k:'qparc',     l:'Qtde Parcelas', t:'parc2'},
+  {k:'dvenda',    l:'Data venda', req:true, t:'date'},
+  {k:'dvecto',    l:'Data vecto', t:'date'},
+  {k:'vbruto',    l:'Valor bruto', req:true, t:'money'},
+  {k:'vliq',      l:'Valor liquido', t:'money'},
+];
+/* Palpites automáticos pelo nome da coluna (ordem importa) */
+const GUESS = [
+  ['nsu',      /(^|\W)nsu(\W|$)|nsu|comprovante|^doc|numero do documento|^cv$/],
+  ['nsu',      /codigo.*transac|cod.*transac|id.*transac|^transacao$/],
+  ['aut',      /autoriz|cod.*aut|^aut/],
+  ['dvecto',   /data.*(vencimento|pagamento|previs|credito|liquidac|recebimento)|previs|vencimento|vecto|^venc|^pagamento$/],
+  ['dvenda',   /data.*(venda|transa|compra|autoriz|captura|movimento)|^data$|^dt.*venda|^data\/hora|data e hora/],
+  ['vliq',     /liquido|a receber|valor.*pago|valor.*credit|valor.*reembolso|valor.*repasse/],
+  ['vbruto',   /bruto|valor.*(venda|transa|compra|original)|^valor$|^valor ?\(?r\$\)?$|^vl.*venda/],
+  ['qparc',    /(qtd|qtde|quantidade|total|numero de|n[o.]? de)[.\s]*(de\s*)?parcelas|^parcelas$|plano/],
+  ['nparc',    /^(n[o.]?|numero)?\s*(da\s*)?parcela(\s*atual)?$|^parc\.?$|^parcela (atual|n)/],
+  ['operadora',/bandeira|operadora|adquirente|^rede$/],
+  ['tipo',     /modalidade|produto|^tipo|forma de pag|credito.*debito|debito.*credito/],
+  ['captura',  /captura|terminal|maquin|equipamento|^pos$/],
+];
+
+/* ================== Estado ================== */
+const LS_KEY = 'conciliadora_cartoes_perfis_v1';
+let perfis = {};
+let cfg = novoCfg();
+let files = [];          // [{name, kind, buf, sheets:[{name,rows}]}]
+let table = [];          // linhas de origem (array de arrays)
+let headers = [];
+let lastCsv = null;      // {text, bytes, name}
+
+function novoCfg(){
+  const map = {}, pos = {};
+  FIELDS.forEach((f,i)=>{ map[f.k] = {src:'none', col:-1, colName:'', fixed:''}; pos[f.k] = i+1; });
+  return {nome:'', map, pos, hdrManual:null,
+    opt:{delim:';', data:'dmy', dec:',', enc:'ansi', hdr:true, acento:true, parc:true, abs:false, nsuDig:false, split:true, splitInt:'30', splitResto:'first', splitFds:true, prazoDias:0, prazoFds:true, autUlt:0, autNsu:true, hora:true, horaCol:'', horaFmt:'hms', semNeg:true, pdfGap:0.8}, prazoRegras:[], trocas:[]};
+}
+function loadPerfis(){ try{ perfis = JSON.parse(localStorage.getItem(LS_KEY)||'{}')||{}; }catch(e){ perfis = {}; } }
+function savePerfis(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(perfis)); return true; }catch(e){ return false; } }
+
+/* ================== Utilidades ================== */
+const $ = id => document.getElementById(id);
+const norm = s => String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[º°ª]/g,'o').replace(/\s+/g,' ').replace(/ ?\/ ?/g,'/').trim();
+const semAcento = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[º°]/g,'o').replace(/ª/g,'a');
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colLetter = i => { let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; };
+const pad2 = n => String(n).padStart(2,'0');
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2600); }
+
+const _entEl = document.createElement('textarea');
+function decodeEnt(s){ _entEl.innerHTML = s.replace(/</g,'&lt;'); return _entEl.value; }
+function cellStr(v){
+  if(v==null) return '';
+  if(v instanceof Date){
+    if(isNaN(v)) return '';
+    const hasT = v.getHours()||v.getMinutes();
+    return pad2(v.getDate())+'/'+pad2(v.getMonth()+1)+'/'+v.getFullYear()+(hasT?' '+pad2(v.getHours())+':'+pad2(v.getMinutes()):'');
+  }
+  if(typeof v==='number'){ return Number.isInteger(v) ? String(v) : String(Math.round(v*1e6)/1e6); }
+  let s = String(v).replace(/\u00a0/g,' ').trim();
+  if(/&[a-z]+;/i.test(s)) s = decodeEnt(s);
+  const m = s.match(/^="(.*)"$/); if(m) s = m[1];
+  if(s.startsWith("'")) s = s.slice(1);
+  return s.replace(/\s+/g,' ');
+}
+
+const MESES = {jan:1,fev:2,feb:2,mar:3,abr:4,apr:4,mai:5,may:5,jun:6,jul:7,ago:8,aug:8,set:9,sep:9,out:10,oct:10,nov:11,dez:12,dec:12};
+function parseDate(v){
+  if(v==null||v==='') return null;
+  if(v instanceof Date){ if(isNaN(v)) return null; const hasT=v.getHours()||v.getMinutes()||v.getSeconds(); return {d:v.getDate(), m:v.getMonth()+1, y:v.getFullYear(), t: hasT?{h:v.getHours(),mi:v.getMinutes(),s:v.getSeconds()}:null}; }
+  if(typeof v==='number'){
+    if(v>20000 && v<80000){ const dt=new Date(Math.round((v-25569)*86400000)); const fr=v%1; return {d:dt.getUTCDate(), m:dt.getUTCMonth()+1, y:dt.getUTCFullYear(), t: fr>0.00001?{h:dt.getUTCHours(),mi:dt.getUTCMinutes(),s:dt.getUTCSeconds()}:null}; }
+    return null;
+  }
+  const s = cellStr(v);
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  let d,mo,y;
+  if(m){ y=+m[1]; mo=+m[2]; d=+m[3]; }
+  else if((m = s.match(/(^|\D)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(\D|$)/))){ d=+m[2]; mo=+m[3]; y=+m[4]; }
+  else if((m = norm(s).match(/(\d{1,2})\s*(?:de\s*)?[\/\-\s]?\s*([a-z]{3})[a-z]*\.?\s*(?:de\s*)?[\/\-\s]?\s*(\d{2,4})/)) && MESES[m[2]]){ d=+m[1]; mo=MESES[m[2]]; y=+m[3]; }
+  else if(/^\d{5}(\.\d+)?$/.test(s)) return parseDate(parseFloat(s));
+  else return null;
+  if(y<100) y += 2000;
+  if(mo<1||mo>12||d<1||d>31||y<1990||y>2100) return null;
+  return {d,m:mo,y, t:parseHora(s.replace(m[0],' '))};
+}
+function parseHora(v){
+  if(v==null||v==='') return null;
+  if(v instanceof Date){ return isNaN(v)?null:{h:v.getHours(),mi:v.getMinutes(),s:v.getSeconds()}; }
+  if(typeof v==='number'){ if(v>=0 && v<1){ const sec=Math.round(v*86400); return {h:Math.floor(sec/3600)%24, mi:Math.floor(sec/60)%60, s:sec%60}; } return null; }
+  const m = cellStr(v).match(/(\d{1,2})\s*[:h]\s*(\d{2})(?:\s*:\s*(\d{2}))?/i);
+  if(!m || +m[1]>23 || +m[2]>59) return null;
+  return {h:+m[1], mi:+m[2], s:m[3]?+m[3]:0};
+}
+function fmtHora(t, f){ return pad2(t.h)+':'+pad2(t.mi)+(f==='hm'?'':':'+pad2(t.s)); }
+function fmtDate(o, f){
+  if(!o) return '';
+  if(f==='iso') return o.y+'-'+pad2(o.m)+'-'+pad2(o.d);
+  if(f==='dmy2') return pad2(o.d)+'/'+pad2(o.m)+'/'+String(o.y).slice(-2);
+  return pad2(o.d)+'/'+pad2(o.m)+'/'+o.y;
+}
+function parseMoney(v){
+  if(v==null||v==='') return null;
+  if(typeof v==='number') return isFinite(v)?v:null;
+  if(v instanceof Date) return null;
+  let s = cellStr(v);
+  if(!s || /\d{1,2}\/\d{1,2}/.test(s) || /[a-z]{4,}/i.test(s.replace(/r\$|brl|reais|real/ig,''))) return null;
+  const neg = /^\(.*\)$/.test(s) || /-\s*(r\$)?\s*\d/i.test(s) || /\d\s*-$/.test(s) || /\bD$/.test(s);
+  s = s.replace(/[^\d,.]/g,'');
+  if(!/\d/.test(s)) return null;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if(lc>-1 && ld>-1){ s = lc>ld ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,''); }
+  else if(lc>-1){ s = s.split(',').length>2 ? s.replace(/,/g,'') : s.replace(',','.'); }
+  else if(ld>-1){ if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,''); }
+  const n = parseFloat(s);
+  if(isNaN(n)) return null;
+  return neg ? -n : n;
+}
+function fmtMoney(n, dec){ const s = (Math.round(n*100)/100).toFixed(2); return dec===',' ? s.replace('.',',') : s; }
+function parseParc(v, which){
+  const s = cellStr(v);
+  if(!s) return '';
+  if(/vista/i.test(norm(s))) return '1';
+  const m = s.match(/(\d+)\s*(?:\/|de|of)\s*(\d+)/i);
+  if(m) return String(+(which===1?m[1]:m[2]));
+  const d = s.match(/\d+/);
+  return d ? String(+d[0]) : '';
+}
+
+/* ================== Leitura de arquivos ================== */
+async function readFile(file){
+  const buf = await file.arrayBuffer();
+  const ext = (file.name.split('.').pop()||'').toLowerCase();
+  const head = new Uint8Array(buf.slice(0,5));
+  const isPdf = ext==='pdf' || (head[0]===0x25&&head[1]===0x50&&head[2]===0x44&&head[3]===0x46);
+  const f = {name:file.name, kind:isPdf?'pdf':'sheet', buf, sheets:[]};
+  if(isPdf){ f.sheets = [{name:'PDF', rows: await pdfToRows(buf, cfg.opt.pdfGap)}]; }
+  else { f.sheets = sheetToRows(buf); }
+  return f;
+}
+function sheetToRows(buf){
+  if(typeof XLSX==='undefined') throw new Error('A biblioteca de planilhas não carregou. Verifique a internet e recarregue a página.');
+  const wb = XLSX.read(buf, {type:'array', cellDates:true, cellNF:false, cellText:false});
+  return wb.SheetNames.map(n=>{
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:'', blankrows:false});
+    return {name:n, rows};
+  });
+}
+async function pdfToRows(buf, gapFactor){
+  if(typeof pdfjsLib==='undefined') throw new Error('A biblioteca de PDF não carregou. Verifique a internet e recarregue a página.');
+  try{ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}
+  const pdf = await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)), isEvalSupported:false, disableFontFace:true}).promise;
+  const lines = [];
+  for(let p=1; p<=pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(it=>it.str && it.str.trim()).map(it=>({
+      x: it.transform[4], y: it.transform[5], w: it.width||0,
+      h: Math.abs(it.transform[3]) || it.height || 8, s: despace(it.str.replace(/\u00a0/g,' ').trim())
+    }));
+    lines.push(...groupLines(items, gapFactor, p));
+  }
+  return linesToTable(lines);
+}
+// PDFs com letras espaçadas ("0 5 / 1 1 / 2 0 2 6") voltam ao normal ("05/11/2026")
+function despace(s){
+  const t = s.split(' ');
+  if(t.length>=2 && t.filter(x=>x.length===1).length/t.length>=0.5) return t.join('');
+  return s;
+}
+function groupLines(items, gapFactor, page){
+  items.sort((a,b)=> b.y-a.y || a.x-b.x);
+  const out = [];
+  for(const it of items){
+    const tol = Math.max(2, it.h*0.45);
+    let ln = null;
+    for(let i=out.length-1; i>=0 && i>=out.length-4; i--){ if(Math.abs(out[i].y-it.y)<=tol){ ln=out[i]; break; } }
+    if(!ln){ ln = {y:it.y, page, items:[]}; out.push(ln); }
+    ln.items.push(it);
+  }
+  for(const ln of out){
+    ln.items.sort((a,b)=>a.x-b.x);
+    const cells = [];
+    for(const it of ln.items){
+      const last = cells[cells.length-1];
+      const gap = last ? it.x - last.x1 : Infinity;
+      if(last && gap < gapFactor*it.h){
+        last.s += (gap > it.h*0.12 ? ' ' : '') + it.s; last.x1 = Math.max(last.x1, it.x+it.w);
+      } else cells.push({x0:it.x, x1:it.x+it.w, s:it.s});
+    }
+    ln.cells = cells;
+  }
+  return out;
+}
+function linesToTable(lines){
+  if(!lines.length) return [];
+  const temData = l => /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(l.cells.map(c=>c.s).join(' '));
+  // linhas "âncora" = linhas com data (uma por venda)
+  let anchors = lines.filter(l=>temData(l) && l.cells.length>=3);
+  if(anchors.length>=2){ const mc = median(anchors.map(l=>l.cells.length)); anchors = anchors.filter(l=>l.cells.length>=mc*0.6); }
+  const grupos = lines.map(l=>({l, parts:[l], anc:anchors.includes(l)}));
+  const anc = grupos.filter(g=>g.anc);
+  // vendas que ocupam várias linhas (valor quebrado, razão social em 3 linhas): junta as linhas soltas à âncora mais próxima
+  if(anc.length>=2){
+    const gapsL=[], gapsA=[];
+    for(let i=1;i<lines.length;i++) if(lines[i].page===lines[i-1].page) gapsL.push(lines[i-1].y-lines[i].y);
+    for(let i=1;i<anc.length;i++) if(anc[i].l.page===anc[i-1].l.page) gapsA.push(anc[i-1].l.y-anc[i].l.y);
+    const gL = gapsL.length?median(gapsL):0, gA = gapsA.length?median(gapsA):0;
+    if(gL>0 && gA>1.6*gL){
+      const lim = gA*0.55;
+      grupos.forEach(g=>{
+        if(g.anc || temData(g.l)) return;
+        let bestA=null, bd=Infinity;
+        anc.forEach(a=>{ if(a.l.page!==g.l.page) return; const d=Math.abs(a.l.y-g.l.y); if(d<bd){ bd=d; bestA=a; } });
+        if(bestA && bd<=lim){ bestA.parts.push(g.l); g.junto=true; }
+      });
+    }
+  }
+  // colunas = faixas horizontais ocupadas pelos textos das vendas
+  let bands = [];
+  if(anc.length>=2){
+    const iv = [];
+    anc.forEach(g=>g.parts.forEach(l=>l.cells.forEach(c=>iv.push([c.x0,c.x1]))));
+    iv.sort((a,b)=>a[0]-b[0]);
+    for(const [a,b] of iv){
+      const last = bands[bands.length-1];
+      if(last && a <= last.hi + 1){ last.hi = Math.max(last.hi,b); }
+      else bands.push({lo:a, hi:b});
+    }
+    bands.forEach(b=>{ b.x0=b.lo; b.x1=b.hi; });
+  } else {
+    const freq = {};
+    lines.forEach(l=>{ const c=l.cells.length; if(c>=3) freq[c]=(freq[c]||0)+1; });
+    let best=0, bf=0;
+    for(const c in freq){ if(freq[c]>bf || (freq[c]===bf && +c>best)){ best=+c; bf=freq[c]; } }
+    if(!best || bf<2) return lines.map(l=>l.cells.map(c=>c.s));
+    const ref = lines.filter(l=>l.cells.length===best);
+    for(let k=0;k<best;k++){
+      const x0s = ref.map(l=>l.cells[k].x0), x1s = ref.map(l=>l.cells[k].x1);
+      bands.push({x0:median(x0s), x1:median(x1s), lo:Math.min(...x0s), hi:Math.max(...x1s)});
+    }
+  }
+  return grupos.filter(g=>!g.junto).map(g=>{
+    const cells = [];
+    g.parts.forEach(l=>l.cells.forEach(c=>cells.push(Object.assign({y:l.y}, c))));
+    cells.sort((a,b)=> b.y-a.y || a.x0-b.x0);
+    const row = new Array(bands.length).fill('');
+    for(const c of cells){
+      let bi=-1, bo=0;
+      bands.forEach((b,i)=>{ const ov = Math.min(c.x1,b.hi)-Math.max(c.x0,b.lo); if(ov>bo){ bo=ov; bi=i; } });
+      if(bi<0){
+        const cc=(c.x0+c.x1)/2; let bd=Infinity;
+        bands.forEach((b,i)=>{ const d=Math.abs(cc-(b.x0+b.x1)/2); if(d<bd){ bd=d; bi=i; } });
+      }
+      row[bi] = row[bi] ? row[bi] + (/[-\/.]$/.test(row[bi]) ? '' : ' ') + c.s : c.s;
+    }
+    return row;
+  });
+}
+function median(a){ const s=[...a].sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+
+/* ================== Montagem da tabela ================== */
+function buildTable(){
+  table = [];
+  const si = +$('selSheet').value || 0;
+  files.forEach(f=>{
+    const sh = f.sheets[Math.min(si, f.sheets.length-1)] || f.sheets[0];
+    if(sh) table.push(...sh.rows.map(r=>Array.isArray(r)?r:[r]));
+  });
+  table = table.filter(r=>r.some(c=>cellStr(c)!==''));
+  const ncol = Math.max(0, ...table.map(r=>r.length));
+  table = table.map(r=>{ const a=r.slice(); while(a.length<ncol) a.push(''); return a; });
+}
+function detectHeader(){
+  const KW = /data|valor|nsu|parcela|bandeira|autoriz|modalidade|produto|liquido|bruto|vencimento|pagamento|transa|venda|taxa|terminal|captura|plano|status/;
+  let best=0, bs=-1;
+  for(let i=0;i<Math.min(table.length,60);i++){
+    const r = table[i];
+    let kw=0, txt=0;
+    r.forEach(c=>{ const s=norm(cellStr(c)); if(!s) return; if(parseMoney(c)===null && !parseDate(c)) txt++; if(KW.test(s) && s.length<40) kw++; });
+    const sc = kw*10 + txt;
+    if(kw>=2 && sc>bs){ bs=sc; best=i; }
+  }
+  return best;
+}
+function hdrIndex(){ const n = (+$('hdrRow').value||1)-1; return Math.max(0, Math.min(n, table.length-1)); }
+function refreshHeaders(){
+  const hi = hdrIndex();
+  const ncol = table[0]?table[0].length:0;
+  headers = [];
+  // em PDF o cabeçalho pode ocupar várias linhas ("CÓDIGO" / "TRANSAÇÃO"): junta as linhas vizinhas sem números
+  let top = hi, bot = hi;
+  if(files.some(f=>f.kind==='pdf')){
+    const pareceCab = r => r && r.filter(c=>cellStr(c)).length>=2 && !r.some(c=>/\d/.test(cellStr(c)));
+    while(top-1>=0 && hi-(top-1)<=2 && pareceCab(table[top-1])) top--;
+    while(bot+1<table.length && (bot+1)-hi<=2 && pareceCab(table[bot+1])) bot++;
+  }
+  for(let c=0;c<ncol;c++){
+    const partes = []; for(let i=top;i<=bot;i++){ const v=cellStr(table[i]?.[c]); if(v) partes.push(v); }
+    headers.push(partes.join(' ') || 'Coluna '+colLetter(c));
+  }
+}
+
+/* ================== Mapeamento ================== */
+function resolveMap(){
+  // liga o perfil às colunas do arquivo atual, pelo nome da coluna (ou posição, se o nome não existir)
+  FIELDS.forEach(f=>{
+    const m = cfg.map[f.k];
+    if(m.src!=='col') return;
+    let idx = m.colName ? headers.findIndex(h=>norm(h)===norm(m.colName)) : -1;
+    if(idx<0 && !m.colName && m.col>=0 && m.col<headers.length) idx = m.col;
+    m.col = idx; if(idx<0) m.src='none';
+  });
+}
+function autoGuess(){
+  const used = new Set();
+  FIELDS.forEach(f=>{ const m=cfg.map[f.k]; if(m.src==='col' && m.col>=0) used.add(m.col); });
+  for(const [k,re] of GUESS){
+    const m = cfg.map[k];
+    if(m.src!=='none') continue;
+    const idx = headers.findIndex((h,i)=>!used.has(i) && re.test(norm(h)));
+    if(idx>=0){ m.src='col'; m.col=idx; m.colName=headers[idx]; used.add(idx); }
+  }
+  // hora em coluna separada (ex.: "Hora da venda" na Cielo, "HORA" na NEO)
+  if(!cfg.opt.horaCol && cfg.map.dvenda.src==='col'){
+    const hi = hdrIndex();
+    const temHora = table.slice(hi+1, hi+50).some(r=>{ const d=parseDate(r[cfg.map.dvenda.col]); return d && d.t; });
+    const hc = headers.find(h=>/^hora( da (venda|transacao|compra))?$/.test(norm(h)));
+    if(!temHora && hc) cfg.opt.horaCol = hc;
+  }
+  // arquivo sem coluna de NSU: usa a autorização
+  if(cfg.map.nsu.src==='none' && cfg.map.aut.src==='col' && !headers.some(h=>/nsu/.test(norm(h)))){
+    Object.assign(cfg.map.nsu, {src:'col', col:cfg.map.aut.col, colName:cfg.map.aut.colName});
+  }
+  // coluna de parcela no formato "2/3": usa a mesma coluna para a quantidade
+  const np = cfg.map.nparc, qp = cfg.map.qparc;
+  if(qp.src==='none' && np.src==='col' && np.col>=0){
+    const hi = hdrIndex();
+    if(table.slice(hi+1, hi+200).some(r=>/\d+\s*(\/|de)\s*\d+/i.test(cellStr(r[np.col])))){ qp.src='col'; qp.col=np.col; qp.colName=np.colName; }
+  }
+}
+// troca de nomes (ex.: modalidade "Credito parcelado loja" -> "PARCELADO LOJA", que cabe nos 15 caracteres do Tech Posto)
+function trocar(v){
+  if(!v) return v;
+  for(const t of (cfg.trocas||[])){ if(t.de && t.para && t.para.trim() && norm(v)===norm(t.de)) return t.para.trim(); }
+  return v;
+}
+function renderTrocas(){
+  const box = $('trocaBox'); if(!box) return;
+  // valores encontrados nas colunas de texto, para conferir o tamanho
+  const hi = hdrIndex(), vistos = new Map();
+  FIELDS.filter(f=>f.t==='text' && cfg.map[f.k].src==='col').forEach(f=>{
+    table.slice(hi+1).forEach(r=>{ const v=cellStr(r[cfg.map[f.k].col]); if(v && !vistos.has(norm(v))) vistos.set(norm(v), {v, campo:f.l}); });
+  });
+  const longos = [...vistos.values()].filter(x=>semAcento(trocar(x.v)).length>15 && x.v.length<60);
+  let h = `<div style="font-weight:600;margin-bottom:4px">Trocar nomes antes de gerar o CSV</div>
+    <div class="muted" style="margin-bottom:4px">O Tech Posto corta Tipo/Modalidade e Captura em 15 caracteres. Use para encurtar nomes compridos ou deixar igual ao cadastro dele.</div>`;
+  if(longos.length) h += `<div class="msg warn" style="margin:4px 0">Mais de 15 caracteres: ${longos.slice(0,8).map(x=>`<b>${esc(x.v)}</b> (${semAcento(x.v).length})`).join(', ')}. <button id="trSug" style="padding:2px 8px">Criar trocas para esses</button></div>`;
+  if((cfg.trocas||[]).some(t=>t.de && !(t.para||'').trim())) h += `<div class="msg warn" style="margin:4px 0">Há troca com o campo "para" vazio: ela não é aplicada até ser preenchida.</div>`;
+  (cfg.trocas||[]).forEach((t,i)=>{
+    const n = semAcento(t.para||'').length;
+    h += `<div class="row" style="margin-top:4px">De <input type="text" class="trDe" data-i="${i}" value="${esc(t.de)}" style="width:200px"> para
+      <input type="text" class="trPara" data-i="${i}" value="${esc(t.para)}" style="width:160px" maxlength="40">
+      <span class="small ${n>15?'req':'muted'}">${n} caract.</span>
+      <button class="trDel danger" data-i="${i}" title="Remover">✕</button></div>`;
+  });
+  h += `<button id="trAdd" style="margin-top:6px">+ Troca de nome</button>`;
+  box.innerHTML = h;
+  const re = ()=>{ convert(); };
+  $('trAdd').addEventListener('click',()=>{ cfg.trocas=cfg.trocas||[]; cfg.trocas.push({de:'',para:''}); renderTrocas(); });
+  if($('trSug')) $('trSug').addEventListener('click',()=>{
+    cfg.trocas=cfg.trocas||[];
+    longos.forEach(x=>{ if(!cfg.trocas.some(t=>norm(t.de)===norm(x.v))) cfg.trocas.push({de:x.v, para:sugerirCurto(x.v)}); });
+    renderTrocas(); convert();
+  });
+  box.querySelectorAll('.trDe').forEach(el=>el.addEventListener('input',e=>{ cfg.trocas[+e.target.dataset.i].de=e.target.value; re(); }));
+  box.querySelectorAll('.trPara').forEach(el=>el.addEventListener('input',e=>{
+    const i=+e.target.dataset.i; cfg.trocas[i].para=e.target.value;
+    const n=semAcento(e.target.value).length, sp=e.target.nextElementSibling; sp.textContent=n+' caract.'; sp.className='small '+(n>15?'req':'muted'); re();
+  }));
+  box.querySelectorAll('.trDel').forEach(el=>el.addEventListener('click',e=>{ cfg.trocas.splice(+e.target.dataset.i,1); renderTrocas(); re(); }));
+}
+function sugerirCurto(v){
+  let s = semAcento(v).toUpperCase().replace(/\s+/g,' ').trim();
+  if(s.length<=15) return s;
+  s = s.replace(/^CREDITO PARCELADO /,'PARCELADO ').replace(/^CREDITO /,'CRED ').replace(/^DEBITO /,'DEB ')
+       .replace(/ADMINISTRADORA/,'ADM').replace(/ESTABELECIMENTO/,'LOJA').replace(/PRE-PAGO/,'PRE').replace(/A VISTA/,'VISTA');
+  return s.slice(0,15).trim();
+}
+function renderHora(){
+  const o = cfg.opt, box = $('horaBox'); if(!box) return;
+  box.innerHTML = `<div class="row"><label style="font-weight:600"><input type="checkbox" id="horaOn"${o.hora?' checked':''}> Data venda com hora da transação</label>
+    <select id="horaFmt"><option value="hms"${o.horaFmt!=='hm'?' selected':''}>dd/mm/aaaa hh:mm:ss</option><option value="hm"${o.horaFmt==='hm'?' selected':''}>dd/mm/aaaa hh:mm</option></select></div>
+    <div class="row" style="margin-top:6px"><label>Hora vem da coluna <select id="horaCol"><option value="">(a mesma da Data venda)</option>${headers.map((h,i)=>`<option value="${esc(h)}"${norm(h)===norm(o.horaCol)?' selected':''}>${colLetter(i)} · ${esc(h.slice(0,30))}</option>`).join('')}</select></label></div>`;
+  $('horaOn').addEventListener('change',e=>{ cfg.opt.hora=e.target.checked; convert(); });
+  $('horaFmt').addEventListener('change',e=>{ cfg.opt.horaFmt=e.target.value; convert(); });
+  $('horaCol').addEventListener('change',e=>{ cfg.opt.horaCol=e.target.value; convert(); });
+}
+function renderPrazo(){
+  const o = cfg.opt, box = $('prazoBox'); if(!box) return;
+  const colOpts = sel => headers.map((h,i)=>`<option value="${esc(h)}"${norm(h)===norm(sel)?' selected':''}>${colLetter(i)} · ${esc(h.slice(0,30))}</option>`).join('');
+  let h = `<div style="font-weight:600;margin-bottom:4px">Prazo de pagamento quando o arquivo não traz a data de vencimento</div>
+    <div class="row"><label>Vencimento = data da venda + <input type="number" id="prazoDias" min="0" max="400" value="${o.prazoDias||''}" placeholder="0"> dias corridos</label>
+    <label><input type="checkbox" id="prazoFds"${o.prazoFds?' checked':''}> sábado/domingo passa para segunda</label></div>
+    <div class="muted" style="margin:4px 0">Deixe vazio ou 0 para não calcular. Só preenche as linhas em que a data de vencimento veio vazia.</div>`;
+  (cfg.prazoRegras||[]).forEach((r,i)=>{
+    h += `<div class="row" style="margin-top:4px">Exceção: se a coluna <select class="prCol" data-i="${i}">${colOpts(r.col)}</select> contém
+      <input type="text" class="prTxt" data-i="${i}" value="${esc(r.txt)}" style="width:150px"> usar
+      <input type="number" class="prDias" data-i="${i}" min="0" max="400" value="${r.dias}"> dias
+      <button class="prDel danger" data-i="${i}" title="Remover">✕</button></div>`;
+  });
+  h += `<button id="prAdd" style="margin-top:6px">+ Exceção de prazo (por cliente, produto…)</button>`;
+  box.innerHTML = h;
+  $('prazoDias').addEventListener('input',e=>{ cfg.opt.prazoDias = parseInt(e.target.value,10)||0; convert(); });
+  $('prazoFds').addEventListener('change',e=>{ cfg.opt.prazoFds = e.target.checked; convert(); });
+  $('prAdd').addEventListener('click',()=>{ cfg.prazoRegras = cfg.prazoRegras||[]; cfg.prazoRegras.push({col:headers[0]||'', txt:'', dias:o.prazoDias||30}); renderPrazo(); });
+  box.querySelectorAll('.prCol').forEach(el=>el.addEventListener('change',e=>{ cfg.prazoRegras[+e.target.dataset.i].col=e.target.value; convert(); }));
+  box.querySelectorAll('.prTxt').forEach(el=>el.addEventListener('input',e=>{ cfg.prazoRegras[+e.target.dataset.i].txt=e.target.value; convert(); }));
+  box.querySelectorAll('.prDias').forEach(el=>el.addEventListener('input',e=>{ cfg.prazoRegras[+e.target.dataset.i].dias=parseInt(e.target.value,10)||0; convert(); }));
+  box.querySelectorAll('.prDel').forEach(el=>el.addEventListener('click',e=>{ cfg.prazoRegras.splice(+e.target.dataset.i,1); renderPrazo(); convert(); }));
+}
+function prazoDaLinha(r){
+  for(const rg of (cfg.prazoRegras||[])){
+    if(!rg.txt) continue;
+    const ci = headers.findIndex(h=>norm(h)===norm(rg.col));
+    if(ci>=0 && norm(cellStr(r[ci])).includes(norm(rg.txt))) return rg.dias;
+  }
+  return cfg.opt.prazoDias||0;
+}
+function somaDias(d, n, fds){
+  const dt = new Date(Date.UTC(d.y, d.m-1, d.d+n));
+  if(fds){ const w=dt.getUTCDay(); if(w===6) dt.setUTCDate(dt.getUTCDate()+2); else if(w===0) dt.setUTCDate(dt.getUTCDate()+1); }
+  return {d:dt.getUTCDate(), m:dt.getUTCMonth()+1, y:dt.getUTCFullYear()};
+}
+function renderMap(){
+  const g = $('mapGrid');
+  let h = '<div class="h">Campo Tech Posto</div><div class="h">Coluna do arquivo</div><div class="h">Valor fixo</div><div class="h">Posição</div><div class="h">Exemplo</div>';
+  FIELDS.forEach(f=>{
+    const m = cfg.map[f.k];
+    let opts = `<option value="none"${m.src==='none'?' selected':''}>— não usar —</option><option value="fixed"${m.src==='fixed'?' selected':''}>✎ Valor fixo</option>`;
+    headers.forEach((hd,i)=>{ opts += `<option value="${i}"${m.src==='col'&&m.col===i?' selected':''}>${colLetter(i)} · ${esc(hd.slice(0,40))}</option>`; });
+    h += `<div class="lbl">${esc(f.l)}${f.req?' <span class="req">*</span>':''}</div>
+      <select data-k="${f.k}" class="mSel">${opts}</select>
+      <input type="text" data-k="${f.k}" class="mFix${m.src==='fixed'?'':' hidden'}" value="${esc(m.fixed)}" placeholder="${f.k==='operadora'?'ex.: SIPAG':'texto fixo'}">
+      ${m.src==='fixed'?'':'<span></span>'}
+      <input type="number" min="1" max="40" data-k="${f.k}" class="mPos" value="${cfg.pos[f.k]}">
+      <div class="sample" id="smp_${f.k}"></div>`;
+  });
+  g.innerHTML = h;
+  renderPrazo(); renderHora(); renderTrocas();
+  // corrige grade quando campo fixo está oculto
+  g.querySelectorAll('.mFix.hidden').forEach(el=>el.remove());
+  g.querySelectorAll('.mSel').forEach(el=>el.addEventListener('change',e=>{
+    const m = cfg.map[e.target.dataset.k], v=e.target.value;
+    if(v==='none'){ m.src='none'; } else if(v==='fixed'){ m.src='fixed'; } else { m.src='col'; m.col=+v; m.colName=headers[+v]; }
+    renderMap(); convert();
+  }));
+  g.querySelectorAll('.mFix').forEach(el=>el.addEventListener('input',e=>{ cfg.map[e.target.dataset.k].fixed=e.target.value; convert(); }));
+  g.querySelectorAll('.mPos').forEach(el=>el.addEventListener('input',e=>{ const n=parseInt(e.target.value,10); if(n>0){ cfg.pos[e.target.dataset.k]=n; convert(); } }));
+}
+
+/* ================== Conversão ================== */
+function fieldValue(f, row){
+  const m = cfg.map[f.k], o = cfg.opt;
+  let raw;
+  if(m.src==='fixed') raw = m.fixed;
+  else if(m.src==='col' && m.col>=0) raw = row[m.col];
+  else raw = '';
+  switch(f.t){
+    case 'date': {
+      const d=parseDate(raw); let v=fmtDate(d,o.data);
+      if(d && f.k==='dvenda' && o.hora){
+        let t = d.t;
+        if(!t && o.horaCol){ const hi2 = headers.findIndex(h=>norm(h)===norm(o.horaCol)); if(hi2>=0) t = parseHora(row[hi2]); }
+        if(t) v += ' '+fmtHora(t, o.horaFmt);
+      }
+      return {ok:!!d, v, d};
+    }
+    case 'money': { let n=parseMoney(raw); const neg = n!==null && n<0; if(n!==null && o.abs) n=Math.abs(n); return {ok:n!==null, v:n===null?'':fmtMoney(n,o.dec), n, neg}; }
+    case 'parc1': case 'parc2': {
+      let v = parseParc(raw, f.t==='parc1'?1:2);
+      if(!v && f.t==='parc2' && m.src==='none' && cfg.map.nparc.src==='col'){ v = parseParc(row[cfg.map.nparc.col], 2); }
+      if(!v && o.parc && (m.src!=='none' || f.t==='parc1' || cfg.map.nparc.src!=='none')) v='1';
+      return {ok:true, v};
+    }
+    case 'id': {
+      let v=cellStr(raw); if(o.nsuDig) v=v.replace(/\D/g,'');
+      const ult = parseInt(o.autUlt,10)||0;
+      if(ult>0 && v && (f.k==='aut' || (f.k==='nsu' && o.autNsu))){ v = v.replace(/\D/g,'').slice(-ult).replace(/^0+(?=\d)/,''); }
+      return {ok:!!v, v};
+    }
+    default: return {ok:true, v:trocar(cellStr(raw))};
+  }
+}
+function csvCell(s, d){
+  s = String(s??'');
+  if(cfg.opt.acento) s = semAcento(s);
+  s = s.replace(/[\r\n]+/g,' ');
+  if(s.includes(d) || s.includes('"')) s = '"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function convert(){
+  if(!table.length){ return; }
+  const o = cfg.opt, d = o.delim==='\\t'?'\t':o.delim;
+  const msgs = [];
+  const faltando = FIELDS.filter(f=>f.req && cfg.map[f.k].src==='none').map(f=>f.l);
+  if(faltando.length) msgs.push(['err','Falta ligar campo obrigatório: '+faltando.join(', ')+'.']);
+  if(cfg.map.operadora.src==='none') {}
+  // posições duplicadas
+  const usados = FIELDS.filter(f=>ativo(f.k));
+  const posCount = {}; usados.forEach(f=>{ const p=cfg.pos[f.k]; posCount[p]=(posCount[p]||[]).concat(f.l); });
+  Object.entries(posCount).forEach(([p,ls])=>{ if(ls.length>1) msgs.push(['err',`Posição ${p} usada por mais de um campo: ${ls.join(', ')}.`]); });
+  const maxPos = Math.max(1, ...usados.map(f=>cfg.pos[f.k]));
+
+  const hi = hdrIndex();
+  const out = [], ign = [];
+  let nNeg=0, sumNeg=0, nPrazo=0, nSplit=0, linhasSplit=0, sumB=0, sumL=0, dmin=null, dmax=null, temLiq=cfg.map.vliq.src!=='none';
+  for(let i=hi+1;i<table.length;i++){
+    const r = table[i];
+    const vals = {}; let okRow=true, reason='';
+    for(const f of FIELDS){
+      const fv = fieldValue(f, r); vals[f.k]=fv;
+    }
+    if(cfg.map.dvenda.src!=='none' && !vals.dvenda.ok){ okRow=false; reason='Data venda inválida'; }
+    else if(cfg.map.vbruto.src!=='none' && !vals.vbruto.ok){ okRow=false; reason='Valor bruto inválido'; }
+    else if(o.semNeg && vals.vbruto.neg){ okRow=false; reason='Valor bruto negativo (desconsiderado)'; nNeg++; sumNeg += vals.vbruto.n<0?vals.vbruto.n:-vals.vbruto.n; }
+    else if(cfg.map.nsu.src==='col' && !vals.nsu.ok){ okRow=false; reason='NSU vazio'; }
+    if(!okRow){ if(r.some(c=>/\d/.test(cellStr(c)))) ign.push({i, reason, r}); continue; }
+    if(!vals.dvecto.d && vals.dvenda.d){
+      const pz = prazoDaLinha(r);
+      if(pz>0){ const dd = somaDias(vals.dvenda.d, pz, o.prazoFds); vals.dvecto = {ok:true, d:dd, v:fmtDate(dd,o.data)}; nPrazo++; }
+    }
+    const vs = {}; usados.forEach(f=>{ vs[f.k] = vals[f.k].v; });
+    const N = cfg.map.qparc.src!=='none' ? (parseInt(vals.qparc.v,10)||1) : 1;
+    const np = cfg.map.nparc;
+    const explicita = np.src==='col' && (np.col!==cfg.map.qparc.col || /\d+\s*(\/|de)\s*\d+/i.test(cellStr(r[np.col]))) && parseParc(r[np.col],1)!=='';
+    if(o.split && N>1 && !explicita){
+      const pb = dividir(vals.vbruto.n, N, o.splitResto), pl = vals.vliq.n!=null ? dividir(vals.vliq.n, N, o.splitResto) : null;
+      for(let p=1;p<=N;p++){
+        const v2 = Object.assign({}, vs);
+        v2.nparc = String(p); v2.qparc = String(N);
+        v2.vbruto = fmtMoney(pb[p-1], o.dec);
+        if(pl) v2.vliq = fmtMoney(pl[p-1], o.dec);
+        if(vals.dvecto.d) v2.dvecto = fmtDate(somaParcela(vals.dvecto.d, p-1, o), o.data);
+        out.push(lineFrom(v2, usados, maxPos));
+      }
+      nSplit++; linhasSplit += N;
+    } else {
+      out.push(lineFrom(vs, usados, maxPos));
+    }
+    if(vals.vbruto.n!=null) sumB += vals.vbruto.n;
+    if(temLiq && vals.vliq.n!=null) sumL += vals.vliq.n;
+    const dv = vals.dvenda.d;
+    if(dv){ const key=dv.y*10000+dv.m*100+dv.d; if(dmin===null||key<dmin.k) dmin={k:key,o:dv}; if(dmax===null||key>dmax.k) dmax={k:key,o:dv}; }
+  }
+  const hdrLine = new Array(maxPos).fill('');
+  usados.forEach(f=>{ hdrLine[cfg.pos[f.k]-1] = f.l; });
+  const linhas = (o.hdr?[hdrLine]:[]).concat(out).map(l=>l.map(c=>csvCell(c,d)).join(d));
+  const text = linhas.join('\r\n') + '\r\n';
+  const bytes = o.enc==='ansi' ? toCp1252(text) : new TextEncoder().encode(text);
+  const base = (cfg.nome||'cartoes').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_') || 'cartoes';
+  const per = dmin ? '_'+fmtDate(dmin.o,'iso')+(dmax.k!==dmin.k?'_a_'+fmtDate(dmax.o,'iso'):'') : '';
+  lastCsv = {text, bytes, name: base+per+'.csv', n: out.length};
+  if(cfg.map.nsu.src==='col' && cfg.map.nsu.col===cfg.map.aut.col) msgs.push(['warn','Este arquivo não tem coluna de NSU, então NSU e Cód. Autorização usam a mesma coluna. Confira se o Tech Posto concilia esta operadora pela autorização.']);
+  if(cfg.map.operadora.src==='none') msgs.push(['warn','Em Operadora, escolha "Valor fixo" e digite o nome da operadora como está no Tech Posto (ex.: GOODCARD).']);
+  if(nNeg) msgs.push(['ok',`${nNeg} linha(s) com valor negativo desconsiderada(s), somando R$ ${brl(sumNeg)}. Veja em "Linhas ignoradas".`]);
+  if(nPrazo) msgs.push(['ok',`${nPrazo} venda(s) sem data de pagamento no arquivo: vencimento calculado pelo prazo do perfil.`]);
+  if(nSplit) msgs.push(['ok',`${nSplit} venda(s) parcelada(s) desmembrada(s) em ${linhasSplit} linhas de parcela.`]);
+  if(o.split && cfg.map.qparc.src==='none' && headers.some(h=>/parcel/.test(norm(h)))) msgs.push(['warn','Para desmembrar as parceladas, ligue o campo Qtde Parcelas à coluna com a quantidade de parcelas.']);
+  if(!out.length && !faltando.length) msgs.push(['warn','Nenhuma linha válida. Confira a linha do cabeçalho e as colunas de Data venda e Valor bruto.']);
+  if(o.enc==='ansi' && !o.acento && /[^\x00-\xff\u20ac]/.test(text)) msgs.push(['warn','Há caracteres que não existem em ANSI; eles viram "?". Marque "Remover acentos" se aparecer algo estranho.']);
+
+  // exemplos por campo (primeira linha válida)
+  const first = table.slice(hi+1).find(r=>{ const a=fieldValue(FIELDS[7],r), b=fieldValue(FIELDS[9],r); return (cfg.map.dvenda.src==='none'||a.ok)&&(cfg.map.vbruto.src==='none'||b.ok); });
+  FIELDS.forEach(f=>{ const el=$('smp_'+f.k); if(!el) return; el.textContent = (first && cfg.map[f.k].src!=='none') ? (fieldValue(f,first).v||'(vazio)') : (ativo(f.k) ? 'gerado: 1, 2, 3…' : ''); });
+
+  renderTP(maxPos, d);
+  $('outMsgs').innerHTML = msgs.map(([c,t])=>`<div class="msg ${c}">${esc(t)}</div>`).join('');
+  $('stats').innerHTML =
+    stat(out.length - linhasSplit + nSplit,'Vendas') +
+    (nSplit?stat(out.length,'Linhas no CSV'):'') +
+    stat('R$ '+brl(sumB),'Soma valor bruto') +
+    (temLiq?stat('R$ '+brl(sumL),'Soma valor líquido'):'') +
+    (dmin?stat(fmtDate(dmin.o,'dmy')+(dmax.k!==dmin.k?' a '+fmtDate(dmax.o,'dmy'):''),'Período das vendas'):'') +
+    stat(ign.length,'Linhas ignoradas');
+  $('outName').textContent = lastCsv.name;
+  $('btnBaixar').disabled = $('btnCopiar').disabled = !out.length || faltando.length>0;
+  // prévia saída
+  const cols = hdrLine.map((h,i)=>h||('Col '+(i+1)));
+  let th = '<thead><tr><th class="rn">#</th>'+cols.map((c,i)=>`<th>${pad2(i+1)} · ${esc(c)}</th>`).join('')+'</tr></thead><tbody>';
+  out.slice(0,300).forEach((l,i)=>{ th += `<tr><td class="rn">${i+1}</td>`+l.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>'; });
+  if(out.length>300) th += `<tr><td class="rn"></td><td colspan="${cols.length}" class="muted">… mais ${out.length-300} linhas no arquivo</td></tr>`;
+  $('tblOut').innerHTML = th+'</tbody>';
+  // ignoradas
+  $('detIgn').querySelector('summary').textContent = `Linhas ignoradas (${ign.length}): confira se nenhuma venda ficou de fora`;
+  let ti = '<thead><tr><th class="rn">Linha</th><th>Motivo</th><th>Conteúdo</th></tr></thead><tbody>';
+  ign.slice(0,400).forEach(x=>{ ti += `<tr><td class="rn">${x.i+1}</td><td>${esc(x.reason)}</td><td>${esc(x.r.map(cellStr).filter(Boolean).join(' | ').slice(0,180))}</td></tr>`; });
+  $('tblIgn').innerHTML = ti+'</tbody>';
+  $('cardOut').classList.remove('hidden');
+}
+// Número Parcela entra no CSV quando as parceladas são desmembradas, mesmo sem coluna no arquivo
+function ativo(k){ return cfg.map[k].src!=='none' || (k==='nparc' && cfg.opt.split && cfg.map.qparc.src!=='none') || (k==='dvecto' && cfg.opt.prazoDias>0); }
+function lineFrom(vs, usados, maxPos){ const line=new Array(maxPos).fill(''); usados.forEach(f=>{ line[cfg.pos[f.k]-1] = vs[f.k]; }); return line; }
+function dividir(total, n, resto){
+  const cents = Math.round(total*100), sign = cents<0?-1:1, abs = Math.abs(cents);
+  const base = Math.floor(abs/n), sobra = abs - base*n;
+  const arr = new Array(n).fill(base);
+  arr[resto==='last'?n-1:0] += sobra;
+  return arr.map(c=>sign*c/100);
+}
+function somaParcela(d, k, o){
+  let dt;
+  if(o.splitInt==='mes'){
+    dt = new Date(Date.UTC(d.y, d.m-1+k, 1));
+    const ult = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth()+1, 0)).getUTCDate();
+    dt.setUTCDate(Math.min(d.d, ult));
+  } else dt = new Date(Date.UTC(d.y, d.m-1, d.d + 30*k));
+  if(o.splitFds && k>0){ const w=dt.getUTCDay(); if(w===6) dt.setUTCDate(dt.getUTCDate()+2); else if(w===0) dt.setUTCDate(dt.getUTCDate()+1); }
+  return {d:dt.getUTCDate(), m:dt.getUTCMonth()+1, y:dt.getUTCFullYear()};
+}
+const stat = (v,k)=>`<div class="stat"><div class="v">${esc(v)}</div><div class="k">${esc(k)}</div></div>`;
+const brl = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2});
+function renderTP(maxPos, d){
+  const o=cfg.opt;
+  let h = `<span>Tipo do arquivo</span><span class="n">Delim.</span>`;
+  h += `<span>Nº linha de início dos registros</span><span class="n">${pad2(o.hdr?2:1)}</span>`;
+  FIELDS.forEach(f=>{ const on = ativo(f.k); h += `<span>${esc(f.l)}${f.req?' (*)':''}</span><span class="n">${on?pad2(cfg.pos[f.k]):'00'}</span>`; });
+  h += `<span>Delimitador do arquivo</span><span class="n">${d==='\t'?'TAB':esc(d)}</span>`;
+  $('tpBox').innerHTML = h;
+}
+const CP1252 = {0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
+function toCp1252(s){
+  const out = new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); out[i] = c<0x80||(c>=0xA0&&c<=0xFF) ? c : (CP1252[c]||0x3F); }
+  return out;
+}
+
+/* ================== Prévia da origem ================== */
+function renderSrc(){
+  const hi = hdrIndex();
+  const ncol = headers.length;
+  const lim = Math.min(table.length, 400);
+  let h = '<thead><tr><th class="rn">#</th>'+headers.map((_,i)=>`<th>${colLetter(i)}</th>`).join('')+'</tr></thead><tbody>';
+  for(let i=0;i<lim;i++){
+    const cls = i===hi?'hdr':(i<hi?'skip':'');
+    h += `<tr class="${cls}"><td class="rn">${i+1}</td>`+table[i].map(c=>`<td>${esc(cellStr(c).slice(0,60))}</td>`).join('')+'</tr>';
+  }
+  if(table.length>lim) h += `<tr><td class="rn"></td><td colspan="${ncol}" class="muted">… mais ${table.length-lim} linhas</td></tr>`;
+  $('tblSrc').innerHTML = h+'</tbody>';
+  $('srcCount').textContent = `· ${table.length} linhas, ${ncol} colunas`;
+}
+
+/* ================== Fluxo ================== */
+async function handleFiles(list){
+  const arr = [...list]; if(!arr.length) return;
+  $('fileMsgs').innerHTML = '<div class="msg ok">Lendo arquivo…</div>';
+  files = [];
+  const erros = [];
+  for(const f of arr){
+    try{ files.push(await readFile(f)); }
+    catch(e){ erros.push(`${f.name}: ${e && e.message ? e.message : e}`); }
+  }
+  const msgs = erros.map(t=>['err',t]);
+  files.forEach(f=>{ if(f.kind==='pdf' && !f.sheets[0].rows.length) msgs.push(['err',`${f.name}: o PDF não tem texto (parece digitalizado/imagem). Peça o relatório em outro formato ou um PDF gerado pelo portal.`]); });
+  $('fileMsgs').innerHTML = msgs.map(([c,t])=>`<div class="msg ${c}">${esc(t)}</div>`).join('');
+  $('fileInfo').innerHTML = files.map(f=>`<span class="pill">${f.kind==='pdf'?'PDF':'Planilha'} · ${esc(f.name)}</span>`).join('');
+  // abas
+  const sh = files[0]?.sheets || [];
+  const sel = $('selSheet');
+  if(files.length && files[0].kind==='sheet' && sh.length>1){
+    let bi=0; sh.forEach((s,i)=>{ if(s.rows.length>sh[bi].rows.length) bi=i; });
+    sel.innerHTML = sh.map((s,i)=>`<option value="${i}"${i===bi?' selected':''}>${esc(s.name)} (${s.rows.length} linhas)</option>`).join('');
+    $('sheetWrap').classList.remove('hidden');
+  } else { sel.innerHTML='<option value="0">0</option>'; $('sheetWrap').classList.add('hidden'); }
+  $('gapWrap').classList.toggle('hidden', !files.some(f=>f.kind==='pdf'));
+  afterTable(true, true);
+}
+function afterTable(redetect, novoArquivo){
+  buildTable();
+  if(!table.length){ ['cardSrc','cardMap','cardOut'].forEach(id=>$(id).classList.add('hidden')); return; }
+  if(redetect) $('hdrRow').value = detectHeader()+1;
+  refreshHeaders();
+  if(novoArquivo){ const m = conferirPerfil(); if(m) $('fileMsgs').insertAdjacentHTML('beforeend', `<div class="msg ${m[0]}">${esc(m[1])}</div>`); }
+  resolveMap(); autoGuess();
+  if(novoArquivo && !$('selPerfil').value && !cfg.opt.prazoDias && ehGoodCard()){
+    cfg.opt.prazoDias = 39; cfg.opt.prazoFds = true; cfg.opt.autUlt = 6; cfg.opt.autNsu = true; optsToUI();
+    const prod = headers.find(h=>norm(h)==='produto');
+    cfg.prazoRegras = prod ? [{col:prod, txt:'Fleet', dias:38}, {col:prod, txt:'Cargo', dias:38}] : [];
+    if(cfg.map.operadora.src==='none'){ cfg.map.operadora.src='fixed'; cfg.map.operadora.fixed='GOODCARD VENDAS'; }
+    $('fileMsgs').insertAdjacentHTML('beforeend', '<div class="msg ok">Relatório GoodCard reconhecido: prazo de 39 dias e exceção de 38 dias para os produtos Fleet e Cargo, e autorização com os últimos 6 dígitos sem zero à esquerda, já preenchidos (passo 4). Confira e salve o perfil.</div>');
+  }
+  ['cardSrc','cardMap'].forEach(id=>$(id).classList.remove('hidden'));
+  renderSrc(); renderMap(); convert();
+}
+async function reparsePdfs(){
+  for(const f of files){ if(f.kind==='pdf'){ try{ f.sheets=[{name:'PDF', rows: await pdfToRows(f.buf, cfg.opt.pdfGap)}]; }catch(e){} } }
+  // ao reprocessar, mapeamento por nome de coluna é refeito
+  afterTable(true);
+}
+
+/* ---------- opções ---------- */
+const OPT_IDS = {optDelim:'delim', optData:'data', optDec:'dec', optEnc:'enc', optHdr:'hdr', optAcento:'acento', optParc:'parc', optAbs:'abs', optNsuDig:'nsuDig', optSplit:'split', optSplitInt:'splitInt', optSplitResto:'splitResto', optSplitFds:'splitFds', optAutUlt:'autUlt', optAutNsu:'autNsu', optSemNeg:'semNeg'};
+function optsToUI(){
+  Object.entries(OPT_IDS).forEach(([id,k])=>{ const el=$(id); if(el.type==='checkbox') el.checked=!!cfg.opt[k]; else el.value=cfg.opt[k]; });
+  $('pdfGap').value = cfg.opt.pdfGap;
+  if(typeof syncSplit==='function') syncSplit();
+}
+Object.entries(OPT_IDS).forEach(([id,k])=>$(id).addEventListener('change',e=>{ cfg.opt[k] = e.target.type==='checkbox'?e.target.checked:e.target.value; convert(); }));
+$('pdfGap').addEventListener('change',e=>{ const v=parseFloat(e.target.value); if(v>0){ cfg.opt.pdfGap=v; reparsePdfs(); } });
+$('hdrRow').addEventListener('change',()=>{ if(!table.length) return; refreshHeaders(); FIELDS.forEach(f=>{ const m=cfg.map[f.k]; if(m.src==='col') m.colName=headers[m.col]||''; }); autoGuess(); renderSrc(); renderMap(); convert(); });
+$('selSheet').addEventListener('change',()=>afterTable(true));
+
+/* ---------- arquivo ---------- */
+const drop = $('drop');
+drop.addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',e=>{ handleFiles(e.target.files); e.target.value=''; });
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop',e=>handleFiles(e.dataTransfer.files));
+
+/* ---------- perfis ---------- */
+function renderPerfis(sel){
+  const nomes = Object.keys(perfis).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('selPerfil').innerHTML = '<option value="">(novo perfil)</option>'+nomes.map(n=>`<option${n===sel?' selected':''}>${esc(n)}</option>`).join('');
+}
+function aplicarPerfil(n){
+  $('selPerfil').value = n;
+  cfg = n && perfis[n] ? JSON.parse(JSON.stringify(perfis[n])) : novoCfg();
+  cfg = Object.assign(novoCfg(), cfg); cfg.opt = Object.assign(novoCfg().opt, cfg.opt);
+  FIELDS.forEach(f=>{ if(!cfg.map[f.k]) cfg.map[f.k]={src:'none',col:-1,colName:'',fixed:''}; if(!cfg.pos[f.k]) cfg.pos[f.k]=FIELDS.indexOf(f)+1; });
+  $('nomePerfil').value = cfg.nome||'';
+  optsToUI();
+}
+function ehGoodCard(){ const hs = headers.map(norm); return hs.includes('numero do reembolso') && hs.includes('valor de reembolso'); }
+function perfilScore(p){
+  const names = FIELDS.map(f=>p.map&&p.map[f.k]).filter(m=>m&&m.src==='col'&&m.colName).map(m=>norm(m.colName));
+  if(!names.length) return 0;
+  const hs = new Set(headers.map(norm));
+  return names.filter(n=>hs.has(n)).length/names.length;
+}
+// Ao carregar um arquivo: confere se as colunas batem com o perfil escolhido; se não, procura o perfil certo
+// nome do arquivo desempata perfis com as mesmas colunas (ex.: "Vendas - PRIME.pdf" x "Vendas - neo.pdf")
+function nomeBate(n){
+  const arq = norm(files.map(f=>f.name).join(' '));
+  return norm(n).split(/[^a-z0-9]+/).some(w=>w.length>=3 && !/^(vendas?|recebimentos?|cartoes?|credito|debito)$/.test(w) && arq.includes(w));
+}
+function conferirPerfil(){
+  const atual = $('selPerfil').value;
+  const total = n => perfilScore(perfis[n]) + (nomeBate(n)?0.5:0);
+  let best='', bs=0;
+  Object.keys(perfis).forEach(n=>{ if(perfilScore(perfis[n])<0.75) return; const sc=total(n); if(sc>bs){ bs=sc; best=n; } });
+  const parecidos = Object.keys(perfis).filter(n=>perfilScore(perfis[n])>=0.75);
+  const aviso = n => (parecidos.length>1 && !nomeBate(n)) ? ['warn',`Usando o perfil "${n}", mas ${parecidos.filter(x=>x!==n).map(x=>'"'+x+'"').join(', ')} tem as mesmas colunas. Confira se o arquivo é mesmo dessa adquirente e, se não for, escolha o perfil certo no passo 1.`] : null;
+  if(atual && perfis[atual] && perfilScore(perfis[atual])>=0.75 && (!best || total(atual)>=bs)) return aviso(atual);
+  if(best){ aplicarPerfil(best); const av = aviso(best); if(av) return av; return ['ok',`Perfil "${best}" reconhecido pelas colunas${nomeBate(best)?' e pelo nome':''} do arquivo.`]; }
+  if(atual){ aplicarPerfil(''); return ['warn',`As colunas deste arquivo não são as do perfil "${atual}". Comecei um perfil novo: confira as ligações no passo 4 e salve com outro nome (ex.: GOODCARD VENDAS).`]; }
+  return null;
+}
+$('selPerfil').addEventListener('change',e=>{
+  aplicarPerfil(e.target.value);
+  if(files.length){ const gapPdf = files.some(f=>f.kind==='pdf'); if(gapPdf) reparsePdfs(); else afterTable(true); }
+  $('btnExcluir').textContent='Excluir';
+});
+$('btnSalvar').addEventListener('click',()=>{
+  const nome = $('nomePerfil').value.trim().toUpperCase();
+  if(!nome){ $('nomePerfil').focus(); toast('Dê um nome ao perfil'); return; }
+  cfg.nome = nome; $('nomePerfil').value = nome;
+  perfis[nome] = JSON.parse(JSON.stringify(cfg));
+  const ok = savePerfis();
+  renderPerfis(nome);
+  toast(ok?'Perfil "'+nome+'" salvo neste navegador':'Não foi possível salvar aqui; use Exportar perfis para guardar');
+  if(table.length) convert();
+});
+$('btnExcluir').addEventListener('click',e=>{
+  const n = $('selPerfil').value; if(!n){ toast('Selecione um perfil salvo'); return; }
+  if(e.target.textContent!=='Confirmar exclusão'){ e.target.textContent='Confirmar exclusão'; setTimeout(()=>e.target.textContent='Excluir',4000); return; }
+  delete perfis[n]; savePerfis(); renderPerfis(''); e.target.textContent='Excluir'; toast('Perfil excluído');
+});
+$('btnExportar').addEventListener('click',()=>{
+  $('boxIO').classList.remove('hidden');
+  $('ioHint').textContent = 'Guarde este texto (ou o arquivo .json) para levar os perfis para outro computador ou navegador.';
+  $('ioText').value = JSON.stringify(perfis, null, 1);
+  $('ioAplicar').classList.add('hidden'); $('ioFileWrap').classList.add('hidden');
+  $('ioCopiar').classList.remove('hidden'); $('ioBaixar').classList.remove('hidden');
+});
+$('btnImportar').addEventListener('click',()=>{
+  $('boxIO').classList.remove('hidden');
+  $('ioHint').textContent = 'Cole o texto exportado ou escolha o arquivo .json. Perfis com o mesmo nome serão substituídos.';
+  $('ioText').value = '';
+  $('ioAplicar').classList.remove('hidden'); $('ioFileWrap').classList.remove('hidden');
+  $('ioCopiar').classList.add('hidden'); $('ioBaixar').classList.add('hidden');
+});
+$('ioFechar').addEventListener('click',()=>$('boxIO').classList.add('hidden'));
+$('ioFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(f) $('ioText').value = await f.text(); });
+$('ioAplicar').addEventListener('click',()=>{
+  try{
+    const obj = JSON.parse($('ioText').value);
+    let n=0; Object.entries(obj).forEach(([k,v])=>{ if(v && v.map){ perfis[k]=v; n++; } });
+    savePerfis(); renderPerfis(''); $('boxIO').classList.add('hidden'); toast(n+' perfil(is) importado(s)');
+  }catch(err){ toast('Texto inválido'); }
+});
+$('ioCopiar').addEventListener('click',()=>copyText($('ioText').value));
+$('ioBaixar').addEventListener('click',()=>saveFile('perfis_conciliadora_cartoes.json', $('ioText').value));
+
+/* ---------- saída ---------- */
+async function getDownloads(){
+  try{
+    if(window.claude && typeof window.claude.use==='function'){
+      return await Promise.race([window.claude.use('downloads'), new Promise(r=>setTimeout(()=>r(null),4000))]);
+    }
+  }catch(e){}
+  return null;
+}
+async function saveFile(name, data){
+  const dl = await getDownloads();
+  if(dl){
+    try{ await dl.save({filename:name, data: data instanceof Uint8Array ? data.slice() : data}); toast('Arquivo salvo: '+name); return; }
+    catch(e){ if(e && e.code==='declined'){ toast('Download cancelado'); return; } if(e && e.code==='rate_limited'){ toast('Aguarde um instante e tente de novo'); return; } }
+  }
+  try{
+    const blob = new Blob([data], {type: name.endsWith('.json')?'application/json':'text/csv'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }catch(e){ toast('Não foi possível baixar aqui; use "Copiar CSV"'); }
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); toast('Copiado'); }
+  catch(e){ toast('Não foi possível copiar automaticamente'); }
+}
+$('btnBaixar').addEventListener('click',()=>{ if(lastCsv) saveFile(lastCsv.name, lastCsv.bytes); });
+$('btnCopiar').addEventListener('click',()=>{ if(lastCsv) copyText(lastCsv.text); });
+
+/* ---------- início ---------- */
+function syncSplit(){ $('splitOpts').style.opacity = $('optSplit').checked?1:.45; }
+$('optSplit').addEventListener('change',syncSplit);
+loadPerfis(); renderPerfis(''); optsToUI(); syncSplit();
+</script>
+</body>
+</html>
