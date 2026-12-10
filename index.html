@@ -7,102 +7,187 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B2E1D">
 <style>
+/* Visual Posto Trevo: copa verde-escura, amarelo de sinalização e as quatro cores do trevo */
 :root{
-  --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --muted:#5f6c7b; --line:#dfe4ea;
-  --pri:#0b5cad; --pri-ink:#fff; --ok:#1d7a46; --warn:#a15c00; --err:#b3261e; --hl:#fff6d6;
+  --brand:#0B2E1D; --primary:#0E6B3A; --primary-hover:#0B5A30; --primary-soft:#E3F1E7;
+  --gold:#F5B800; --gold-hover:#FFC926; --on-gold:#0B2E1D;
+  --bg:#E9EDEA; --card:#FFFFFF; --surface-2:#F2F5F2; --field:#FAFBFA;
+  --ink:#17221C; --muted:#56625B; --line:#D2D9D4; --line-strong:#B7C3BB;
+  --ok:#165C33; --ok-bg:#E8F5EC; --ok-line:#B9DFC5;
+  --warn:#5E4300; --warn-bg:#FFF6DC; --warn-line:#F0D58A;
+  --err:#B42D22; --err-bg:#FBECEA; --err-line:#F2BDB8;
+  --hl:#FFF6D9;
+  --sombra:0 1px 2px rgba(11,46,29,.06),0 6px 18px rgba(11,46,29,.07);
+  --faixa:linear-gradient(90deg,#C8372D 0 25%,#1E8A45 25% 50%,#2463B5 50% 75%,#F5B800 75%);
+  --font:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --disp:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --r:14px;
 }
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#0f2a44;color:#fff;padding:16px 20px}
-header h1{margin:0;font-size:19px;font-weight:650}
-header p{margin:4px 0 0;color:#c4d3e3;font-size:13px}
-main{max-width:1180px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
-.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
-.step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:700}
+html,body{margin:0}
+body{font:15px/1.45 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* topo */
+.top{background:var(--brand);color:#E9EDEA;border-bottom:5px solid;border-image:var(--faixa) 1}
+.top-in{max-width:1240px;margin:0 auto;padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top svg.logo{width:46px;height:46px;flex:none}
+.brand{font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:.05em;color:var(--gold);line-height:1}
+.brand-sub{font-family:var(--disp);font-weight:600;font-size:19px;color:#fff;margin-top:2px;letter-spacing:.01em}
+.top .sp{flex:1}
+.chip-top{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(233,237,234,.3);border-radius:999px;padding:6px 13px;font-size:13px;color:#DDE6E0}
+.chip-top svg{width:15px;height:15px}
+
+main{max-width:1240px;margin:0 auto;padding:20px 20px 60px}
+.passos{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.passos span{font-family:var(--disp);font-weight:600;font-size:15px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.passos b{color:var(--primary)}
+
+/* cartões */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px 20px;margin-bottom:16px;box-shadow:var(--sombra)}
+.card h2{margin:0 0 4px;font-family:var(--disp);font-weight:700;font-size:23px;letter-spacing:.005em;display:flex;align-items:center;gap:10px;color:var(--brand)}
+.card .sub{margin:0 0 14px;color:var(--muted);font-size:14px}
+.step{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-family:var(--disp);font-size:18px;font-weight:700;flex:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-input[type=text],input[type=number],select,textarea{font:inherit;padding:6px 8px;border:1px solid #c5cdd6;border-radius:6px;background:#fff;color:var(--ink)}
-input[type=number]{width:70px}
-textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
-button{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid #c5cdd6;background:#fff;color:var(--ink);cursor:pointer}
-button:hover{background:#f0f3f6}
-button.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600}
-button.pri:hover{background:#094c8f}
-button.danger{color:var(--err);border-color:#e3b6b2}
-button:disabled{opacity:.5;cursor:default}
-.drop{border:2px dashed #9fb3c8;border-radius:10px;padding:22px;text-align:center;color:var(--muted);background:#f9fbfd;cursor:pointer}
-.drop.over{border-color:var(--pri);background:#eaf2fb}
-.drop b{color:var(--ink)}
+.row.end{align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+label.f > *{text-transform:none;letter-spacing:0;font-weight:400}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:14.5px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:9px;background:var(--field);color:var(--ink);min-height:38px}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,107,58,.18);background:#fff}
+input[type=number]{width:78px}
+input[type=checkbox]{accent-color:var(--primary);width:16px;height:16px;vertical-align:-3px;margin:0 6px 0 0}
+select{cursor:pointer}
+textarea{width:100%;min-height:150px;font-family:var(--mono);font-size:12px}
+button{font:inherit;font-size:14.5px;font-weight:600;padding:8px 15px;border-radius:9px;border:1px solid var(--line-strong);background:#fff;color:var(--ink);cursor:pointer;min-height:38px;transition:background .15s,border-color .15s,transform .05s}
+button:hover{background:var(--surface-2);border-color:var(--primary)}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+button.pri:hover{background:var(--primary-hover)}
+button.gold{background:var(--gold);border-color:#E0A800;color:var(--on-gold)}
+button.gold:hover{background:var(--gold-hover)}
+button.big{font-size:17px;padding:11px 22px;min-height:46px;border-radius:11px}
+button.danger{color:var(--err);border-color:var(--err-line);background:#fff}
+button.danger:hover{background:var(--err-bg)}
+button.ghost{background:transparent;border-color:transparent;color:var(--primary);padding-left:10px;padding-right:10px}
+button.ghost:hover{background:var(--primary-soft)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button svg{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
+.btn-grupo{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+
+/* arquivo */
+.drop{border:2px dashed var(--line-strong);border-radius:var(--r);padding:30px 20px;text-align:center;color:var(--muted);background:var(--field);cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{border-color:var(--primary);background:var(--primary-soft)}
+.drop svg{width:44px;height:44px;color:var(--primary);display:block;margin:0 auto 8px}
+.drop b{color:var(--brand);font-size:17px}
 .muted{color:var(--muted)}
-.small{font-size:12px}
-.tblwrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px}
-table{border-collapse:collapse;width:100%;font-size:12px}
-th,td{border-bottom:1px solid #edf0f3;padding:4px 7px;text-align:left;white-space:nowrap}
-thead th{position:sticky;top:0;background:#eef2f6;z-index:1}
-td.rn,th.rn{color:#8894a2;text-align:right;background:#fafbfc}
-tr.hdr td{background:var(--hl);font-weight:600}
-tr.skip td{color:#9aa5b1}
-.map{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(180px,1.6fr) minmax(120px,1fr) 70px minmax(110px,1fr);gap:6px 10px;align-items:center}
-.map .h{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600}
+.small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600;margin:2px 6px 2px 0}
+
+/* tabelas */
+.tblwrap{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid #E7ECE8;padding:6px 9px;text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--brand);color:#fff;font-weight:600;z-index:1}
+tbody tr:nth-child(even) td{background:#F8FAF8}
+tbody tr:hover td{background:var(--primary-soft)}
+td.rn,th.rn{color:#8A968E;text-align:right;font-family:var(--mono);font-size:11.5px}
+thead th.rn{color:#B9CDBF}
+tr.hdr td{background:var(--hl)!important;font-weight:700;color:var(--warn)}
+tr.skip td{color:#A5AFA8}
+
+/* mapeamento */
+.map{display:grid;grid-template-columns:minmax(170px,1.15fr) minmax(190px,1.6fr) minmax(130px,1fr) 78px minmax(120px,1fr);gap:7px 12px;align-items:center;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.map .h{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .map .lbl{font-weight:600}
-.req{color:var(--err)}
-.sample{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--ok);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:860px){.grid2{grid-template-columns:1fr}.map{grid-template-columns:1fr 1fr}.map .h{display:none}}
-.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
-.stat{background:#f6f8fa;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:130px}
-.stat .v{font-size:17px;font-weight:700}
-.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase}
-.tp{display:grid;grid-template-columns:auto 52px;gap:4px 10px;font-size:13px;align-items:center}
-.tp .n{font-family:ui-monospace,Consolas,monospace;background:#f1f4f7;border:1px solid #cfd7df;border-radius:4px;text-align:center;padding:1px 0}
-.msg{padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13px}
-.msg.err{background:#fdecea;color:var(--err)}
-.msg.warn{background:#fff4e0;color:var(--warn)}
-.msg.ok{background:#e7f5ec;color:var(--ok)}
+.map select,.map input[type=text]{width:100%}
+.req{color:var(--err);font-weight:700}
+.sample{font-family:var(--mono);font-size:12px;color:var(--ok);background:var(--ok-bg);border-radius:6px;padding:3px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sample:empty{background:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;margin-top:16px;align-items:start}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+@media (max-width:860px){.map{grid-template-columns:1fr 1fr}.map .h{display:none}.map .lbl{grid-column:1/-1;margin-top:6px}}
+.grupo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.grupo > .gt{font-family:var(--disp);font-weight:700;font-size:17px;color:var(--brand);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.grupo > .gt::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--primary)}
+.opts{display:flex;flex-direction:column;gap:7px;font-size:14px}
+.opts .ind{margin-left:22px}
+.subbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fff;font-size:14px}
+.subbox > div:first-child:not(.row){font-family:var(--disp);font-size:17px;color:var(--brand)}
+.tp-card{position:sticky;top:12px;background:var(--brand);color:#fff;border-radius:var(--r);padding:16px;border-top:5px solid;border-image:var(--faixa) 1}
+.tp-card .tt{font-family:var(--disp);font-weight:700;font-size:18px;color:var(--gold);margin-bottom:2px}
+.tp-card .ts{font-size:12.5px;color:#B9CDBF;margin-bottom:12px}
+.tp{display:grid;grid-template-columns:1fr 64px;gap:6px 10px;font-size:13.5px;align-items:center}
+.tp .n{font-family:var(--mono);font-weight:700;background:#fff;color:var(--brand);border-radius:6px;text-align:center;padding:3px 0}
+
+/* resultado */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 14px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-left:5px solid var(--primary);border-radius:10px;padding:10px 14px}
+.stat:nth-child(2){border-left-color:#2463B5}.stat:nth-child(3){border-left-color:var(--gold)}.stat:nth-child(4){border-left-color:#1E8A45}.stat:last-child{border-left-color:#C8372D}
+.stat .v{font-family:var(--disp);font-size:23px;font-weight:700;color:var(--brand);line-height:1.15}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:2px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;padding:12px 14px;background:var(--primary-soft);border:1px solid var(--ok-line);border-radius:12px}
+.arq{font-family:var(--mono);font-size:13px;color:var(--brand);background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+
+.msg{padding:9px 12px;border-radius:9px;margin:8px 0;font-size:14px;border:1px solid;display:flex;gap:8px;align-items:flex-start}
+.msg::before{font-weight:700;flex:none}
+.msg.err{background:var(--err-bg);color:var(--err);border-color:var(--err-line)}.msg.err::before{content:"✕"}
+.msg.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}.msg.warn::before{content:"!"}
+.msg.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}.msg.ok::before{content:"✓"}
+.msg button{min-height:30px;padding:3px 10px;font-size:13px}
+.backup{margin-top:12px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;font-size:13.5px}
 .hidden{display:none!important}
-details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2733;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
-#toast.on{opacity:1}
-.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#eef2f6;font-size:12px;margin:2px 4px 2px 0}
+details summary{cursor:pointer;color:var(--primary);font-weight:600;font-size:14px;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--brand);color:#fff;padding:11px 18px;border-radius:11px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25);border-bottom:3px solid var(--gold)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 30px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Conciliadora de Cartões — Conversor para CSV</h1>
-  <p>Transforma o relatório da adquirente (PDF, XLS ou XLSX) no CSV delimitado que o Tech Posto importa. Tudo é processado no seu navegador; nenhum arquivo sai do computador.</p>
-</header>
+<header class="top"><div class="top-in">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="15" rx="10" ry="14" fill="#1E7A3D" stroke="#F7F5EC" stroke-width="2"/><ellipse cx="49" cy="32" rx="14" ry="10" fill="#F6C945" stroke="#F7F5EC" stroke-width="2"/><ellipse cx="32" cy="49" rx="10" ry="14" fill="#2a6fdb" stroke="#F7F5EC" stroke-width="2"/><ellipse cx="15" cy="32" rx="14" ry="10" fill="#d6452f" stroke="#F7F5EC" stroke-width="2"/><circle cx="32" cy="32" r="8" fill="#F7F5EC" stroke="#13331F" stroke-width="3"/></svg>
+  <div><div class="brand">POSTO TREVO</div><div class="brand-sub">Conciliadora de Cartões</div></div>
+  <div class="sp"></div>
+  <span class="chip-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Arquivos lidos só neste computador</span>
+</div></header>
 <main>
+<div class="passos"><span><b>1</b> Perfil</span><span><b>2</b> Arquivo</span><span><b>3</b> Conferir leitura</span><span><b>4</b> Ligar colunas</span><span><b>5</b> Baixar CSV</span></div>
 
 <!-- 1. PERFIL -->
 <section class="card">
   <h2><span class="step">1</span> Perfil da adquirente</h2>
-  <div class="row">
-    <label class="f">Perfil salvo
-      <select id="selPerfil"></select>
+  <p class="sub">Cada adquirente tem um perfil, com as colunas ligadas aos campos do Tech Posto. Ao carregar o arquivo, o perfil certo é escolhido sozinho.</p>
+  <div class="row end">
+    <label class="f">Perfil
+      <select id="selPerfil" style="min-width:220px"></select>
     </label>
     <label class="f">Nome do perfil
-      <input type="text" id="nomePerfil" placeholder="ex.: SIPAG VENDAS" style="width:220px">
+      <input type="text" id="nomePerfil" placeholder="ex.: CIELO VENDAS" style="width:220px">
     </label>
     <button class="pri" id="btnSalvar">Salvar perfil</button>
     <button class="danger" id="btnExcluir">Excluir</button>
-    <span style="flex:1"></span>
-    <button id="btnExportar">Exportar perfis</button>
-    <button id="btnImportar">Importar perfis</button>
-    <button class="pri" id="btnBackup">Baixar backup dos perfis</button>
+    <div class="btn-grupo">
+      <button class="ghost" id="btnExportar">Exportar</button>
+      <button class="ghost" id="btnImportar">Importar</button>
+      <button class="gold" id="btnBackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar backup dos perfis</button>
+    </div>
   </div>
-  <p class="muted small" style="margin:8px 0 0">Crie um perfil para cada relatório (ex.: SIPAG VENDAS, VOLUS RECEBIMENTO). O perfil guarda quais colunas do arquivo vão para cada campo do Tech Posto; da segunda vez em diante é só carregar o arquivo e baixar o CSV.</p>
-  <div id="backupInfo" class="small" style="margin-top:8px;padding:8px 10px;background:#f6f8fa;border:1px solid var(--line);border-radius:8px"></div>
-  <div id="boxIO" class="hidden" style="margin-top:10px">
+  <div id="backupInfo" class="backup"></div>
+  <div id="boxIO" class="hidden" style="margin-top:12px">
     <p class="small muted" id="ioHint"></p>
     <textarea id="ioText" spellcheck="false"></textarea>
-    <div class="row" style="margin-top:6px">
+    <div class="row" style="margin-top:8px">
       <button id="ioCopiar">Copiar</button>
       <button id="ioBaixar">Baixar .json</button>
       <label class="f hidden" id="ioFileWrap"><input type="file" id="ioFile" accept=".json,application/json"></label>
       <button class="pri hidden" id="ioAplicar">Importar</button>
-      <button id="ioFechar">Fechar</button>
+      <button class="ghost" id="ioFechar">Fechar</button>
     </div>
   </div>
 </section>
@@ -110,17 +195,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
 <!-- 2. ARQUIVO -->
 <section class="card">
   <h2><span class="step">2</span> Arquivo da adquirente</h2>
+  <p class="sub">PDF, XLS, XLSX, ODS, HTML ou CSV baixado do portal. Dá para enviar vários arquivos do mesmo relatório de uma vez.</p>
   <div class="drop" id="drop">
-    <b>Arraste o arquivo aqui</b> ou clique para escolher<br>
-    <span class="small">PDF, XLS, XLSX, ODS, HTML ou CSV, e dá para enviar vários arquivos do mesmo relatório de uma vez</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+    <b>Arraste o arquivo aqui</b><br>
+    <span class="small">ou clique para escolher no computador</span>
     <input type="file" id="fileIn" multiple accept=".pdf,.xls,.xlsx,.xlsm,.ods,.csv,.txt,.htm,.html" class="hidden">
   </div>
-  <div id="fileInfo" class="small" style="margin-top:8px"></div>
+  <div id="fileInfo" style="margin-top:10px"></div>
   <div id="fileMsgs"></div>
-  <div class="row" style="margin-top:8px" id="srcOpts">
+  <div class="row end" style="margin-top:10px" id="srcOpts">
     <label class="f hidden" id="sheetWrap">Aba da planilha <select id="selSheet"></select></label>
     <label class="f">Linha do cabeçalho <input type="number" id="hdrRow" min="1" value="1"></label>
-    <label class="f" id="gapWrap" title="Só para PDF: aumente se colunas diferentes estiverem sendo juntadas numa só; diminua se uma coluna estiver sendo quebrada em duas.">Separação de colunas no PDF
+    <label class="f" id="gapWrap" title="Só para PDF: aumente se colunas diferentes estiverem sendo juntadas numa só; diminua se uma coluna estiver sendo quebrada em duas.">Separação de colunas (PDF)
       <input type="number" id="pdfGap" min="0.2" max="5" step="0.1" value="0.8">
     </label>
   </div>
@@ -128,60 +215,76 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
 
 <!-- 3. PRÉVIA ORIGEM -->
 <section class="card hidden" id="cardSrc">
-  <h2><span class="step">3</span> Conteúdo lido do arquivo <span class="muted small" id="srcCount" style="font-weight:400"></span></h2>
+  <h2><span class="step">3</span> Conteúdo lido do arquivo <span class="muted small" id="srcCount" style="font-family:var(--font);font-weight:500"></span></h2>
+  <p class="sub">A linha amarela é o cabeçalho. Só entram no CSV as linhas com <b>Data venda</b> e <b>Valor bruto</b> válidos; totais, títulos e rodapés ficam de fora sozinhos.</p>
   <div class="tblwrap"><table id="tblSrc"></table></div>
-  <p class="small muted" style="margin:6px 0 0">A linha amarela é o cabeçalho. Para o CSV só entram as linhas com <b>Data venda</b> e <b>Valor bruto</b> válidos, então totais, títulos e rodapés ficam de fora sozinhos.</p>
 </section>
 
 <!-- 4. MAPEAMENTO -->
 <section class="card hidden" id="cardMap">
   <h2><span class="step">4</span> Ligar as colunas aos campos do Tech Posto</h2>
+  <p class="sub">Escolha de qual coluna do arquivo sai cada campo. A coluna "Exemplo" mostra como a primeira venda vai ficar no CSV.</p>
   <div class="map" id="mapGrid"></div>
-  <div class="grid2" style="margin-top:14px">
+  <div class="grid2">
     <div>
-      <div class="row">
-        <label class="f">Delimitador
-          <select id="optDelim"><option value=";">; (ponto e vírgula)</option><option value=",">, (vírgula)</option><option value="|">| (barra)</option><option value="\t">TAB</option></select>
-        </label>
-        <label class="f">Formato de data
-          <select id="optData"><option value="dmy">dd/mm/aaaa</option><option value="dmy2">dd/mm/aa</option><option value="iso">aaaa-mm-dd</option></select>
-        </label>
-        <label class="f">Decimal dos valores
-          <select id="optDec"><option value=",">vírgula (1234,56)</option><option value=".">ponto (1234.56)</option></select>
-        </label>
-        <label class="f">Codificação
-          <select id="optEnc"><option value="ansi">ANSI (Windows)</option><option value="utf8">UTF-8</option></select>
-        </label>
-      </div>
-      <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px" class="small">
-        <label><input type="checkbox" id="optHdr" checked> Incluir linha de cabeçalho no CSV</label>
-        <label><input type="checkbox" id="optAcento" checked> Remover acentos (evita caracteres estranhos no Tech Posto)</label>
-        <label><input type="checkbox" id="optParc" checked> Parcela vazia ou "à vista" vira 1 de 1</label>
-        <label><input type="checkbox" id="optSemNeg"> <b>Desconsiderar linhas com valor bruto negativo</b> (estornos, taxas, ajustes)</label>
-        <label><input type="checkbox" id="optAbs"> Valores sempre positivos (remove sinal de negativo)</label>
-        <label><input type="checkbox" id="optNsuDig"> NSU e autorização só com números (tira letras, pontos e traços)</label>
-        <label>Cód. Autorização: usar só os últimos <input type="number" id="optAutUlt" min="0" max="20" style="width:55px"> dígitos, sem zeros à esquerda (0 = número completo)</label>
-        <label style="margin-left:22px"><input type="checkbox" id="optAutNsu"> aplicar a mesma regra ao NSU</label>
-        <label><input type="checkbox" id="optSplit"> <b>Desmembrar vendas parceladas</b>: uma linha por parcela (1ª, 2ª, 3ª…)</label>
-        <div class="row" id="splitOpts" style="margin-left:22px">
-          <label class="f">Vencimento das parcelas seguintes
-            <select id="optSplitInt"><option value="30">a cada 30 dias</option><option value="mes">mesmo dia nos meses seguintes</option></select>
+      <div class="grupo"><div class="gt">Formato do CSV</div>
+        <div class="row end">
+          <label class="f">Delimitador
+            <select id="optDelim"><option value=";">; (ponto e vírgula)</option><option value=",">, (vírgula)</option><option value="|">| (barra)</option><option value="\t">TAB</option></select>
           </label>
-          <label class="f">Centavos da divisão
-            <select id="optSplitResto"><option value="first">na 1ª parcela</option><option value="last">na última parcela</option></select>
+          <label class="f">Formato de data
+            <select id="optData"><option value="dmy">dd/mm/aaaa</option><option value="dmy2">dd/mm/aa</option><option value="iso">aaaa-mm-dd</option></select>
           </label>
-          <label style="align-self:flex-end"><input type="checkbox" id="optSplitFds"> Sábado/domingo passa para segunda</label>
+          <label class="f">Decimal
+            <select id="optDec"><option value=",">vírgula (1234,56)</option><option value=".">ponto (1234.56)</option></select>
+          </label>
+          <label class="f">Codificação
+            <select id="optEnc"><option value="ansi">ANSI (Windows)</option><option value="utf8">UTF-8</option></select>
+          </label>
         </div>
-        <p class="muted" style="margin:0 0 0 22px">Usa a coluna ligada em <b>Qtde Parcelas</b>. A 1ª parcela vence na data de vencimento do arquivo e o valor é dividido igualmente. Linhas que já trazem o número da parcela não são desmembradas de novo.</p>
-        <div id="trocaBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
-        <div id="horaBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
-        <div id="prazoBox" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fafcfe"></div>
+        <div class="opts" style="margin-top:10px">
+          <label><input type="checkbox" id="optHdr" checked>Incluir linha de cabeçalho no CSV</label>
+          <label><input type="checkbox" id="optAcento" checked>Remover acentos (evita caracteres estranhos no Tech Posto)</label>
+        </div>
       </div>
+      <div class="grupo"><div class="gt">Valores e linhas</div>
+        <div class="opts">
+          <label><input type="checkbox" id="optSemNeg"><b>Desconsiderar linhas com valor bruto negativo</b> (estornos, taxas, ajustes)</label>
+          <label><input type="checkbox" id="optAbs">Valores sempre positivos (remove sinal de negativo)</label>
+        </div>
+      </div>
+      <div class="grupo"><div class="gt">NSU e autorização</div>
+        <div class="opts">
+          <label><input type="checkbox" id="optNsuDig">NSU e autorização só com números (tira letras, pontos e traços)</label>
+          <label>Autorização com os últimos <input type="number" id="optAutUlt" min="0" max="20" style="width:64px;margin:0 4px"> dígitos, sem zeros à esquerda (0 = número completo)</label>
+          <label class="ind"><input type="checkbox" id="optAutNsu">aplicar a mesma regra ao NSU</label>
+        </div>
+      </div>
+      <div class="grupo"><div class="gt">Parcelas</div>
+        <div class="opts">
+          <label><input type="checkbox" id="optParc" checked>Parcela vazia ou "à vista" vira 1 de 1</label>
+          <label><input type="checkbox" id="optSplit"><b>Desmembrar vendas parceladas</b>: uma linha por parcela (1ª, 2ª, 3ª…)</label>
+          <div class="row end ind" id="splitOpts">
+            <label class="f">Vencimento das seguintes
+              <select id="optSplitInt"><option value="30">a cada 30 dias</option><option value="mes">mesmo dia nos meses seguintes</option></select>
+            </label>
+            <label class="f">Centavos da divisão
+              <select id="optSplitResto"><option value="first">na 1ª parcela</option><option value="last">na última parcela</option></select>
+            </label>
+            <label style="padding-bottom:9px"><input type="checkbox" id="optSplitFds">Sábado/domingo passa para segunda</label>
+          </div>
+          <p class="muted small ind" style="margin:0">Usa a coluna ligada em <b>Qtde Parcelas</b>. A 1ª parcela vence na data do arquivo e o valor é dividido igualmente. Linhas que já trazem o número da parcela não são desmembradas de novo.</p>
+        </div>
+      </div>
+      <div id="trocaBox" class="subbox"></div>
+      <div id="horaBox" class="subbox"></div>
+      <div id="prazoBox" class="subbox"></div>
     </div>
-    <div>
-      <div class="small" style="font-weight:600;margin-bottom:6px">Parametrização correspondente no Tech Posto</div>
+    <aside class="tp-card">
+      <div class="tt">Parametrização no Tech Posto</div>
+      <div class="ts">Números para digitar na tela de parametrização desta operadora</div>
       <div class="tp" id="tpBox"></div>
-    </div>
+    </aside>
   </div>
 </section>
 
@@ -190,16 +293,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
   <h2><span class="step">5</span> CSV gerado</h2>
   <div id="outMsgs"></div>
   <div class="stats" id="stats"></div>
-  <div class="row" style="margin-bottom:10px">
-    <button class="pri" id="btnBaixar">Baixar CSV</button>
+  <div class="acoes">
+    <button class="gold big" id="btnBaixar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar CSV</button>
     <button id="btnCopiar">Copiar CSV</button>
-    <span class="small muted" id="outName"></span>
+    <span class="arq" id="outName"></span>
   </div>
   <div class="tblwrap"><table id="tblOut"></table></div>
-  <details id="detIgn"><summary>Linhas ignoradas</summary><div class="tblwrap" style="margin-top:6px"><table id="tblIgn"></table></div></details>
+  <details id="detIgn"><summary>Linhas ignoradas</summary><div class="tblwrap" style="margin-top:8px"><table id="tblIgn"></table></div></details>
 </section>
 
 </main>
+<footer>Posto Trevo · Conciliadora de Cartões · os relatórios são lidos só no seu navegador</footer>
 <div id="toast"></div>
 
 <script>
@@ -618,7 +722,7 @@ function renderTrocas(){
   const longos = [...vistos.values()].filter(x=>semAcento(trocar(x.v)).length>15 && x.v.length<60);
   let h = `<div style="font-weight:600;margin-bottom:4px">Trocar nomes antes de gerar o CSV</div>
     <div class="muted" style="margin-bottom:4px">O Tech Posto corta Tipo/Modalidade e Captura em 15 caracteres. Use para encurtar nomes compridos ou deixar igual ao cadastro dele.</div>`;
-  if(longos.length) h += `<div class="msg warn" style="margin:4px 0">Mais de 15 caracteres: ${longos.slice(0,8).map(x=>`<b>${esc(x.v)}</b> (${semAcento(x.v).length})`).join(', ')}. <button id="trSug" style="padding:2px 8px">Criar trocas para esses</button></div>`;
+  if(longos.length) h += `<div class="msg warn" style="margin:4px 0">Mais de 15 caracteres: ${longos.slice(0,8).map(x=>`<b>${esc(x.v)}</b> (${semAcento(x.v).length})`).join(', ')}. <button id="trSug">Criar trocas para esses</button></div>`;
   if((cfg.trocas||[]).some(t=>t.de && !(t.para||'').trim())) h += `<div class="msg warn" style="margin:4px 0">Há troca com o campo "para" vazio: ela não é aplicada até ser preenchida.</div>`;
   (cfg.trocas||[]).forEach((t,i)=>{
     const n = semAcento(t.para||'').length;
