@@ -618,7 +618,7 @@
     "fixed": ""
    },
    "qparc": {
-    "src": "col",
+    "src": "none",
     "col": 4,
     "colName": "Plano",
     "fixed": ""
