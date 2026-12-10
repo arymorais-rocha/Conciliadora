@@ -90,8 +90,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:6px}
     <span style="flex:1"></span>
     <button id="btnExportar">Exportar perfis</button>
     <button id="btnImportar">Importar perfis</button>
+    <button class="pri" id="btnBackup">Baixar backup dos perfis</button>
   </div>
   <p class="muted small" style="margin:8px 0 0">Crie um perfil para cada relatório (ex.: SIPAG VENDAS, VOLUS RECEBIMENTO). O perfil guarda quais colunas do arquivo vão para cada campo do Tech Posto; da segunda vez em diante é só carregar o arquivo e baixar o CSV.</p>
+  <div id="backupInfo" class="small" style="margin-top:8px;padding:8px 10px;background:#f6f8fa;border:1px solid var(--line);border-radius:8px"></div>
   <div id="boxIO" class="hidden" style="margin-top:10px">
     <p class="small muted" id="ioHint"></p>
     <textarea id="ioText" spellcheck="false"></textarea>
@@ -247,8 +249,57 @@ function novoCfg(){
   return {nome:'', map, pos, hdrManual:null,
     opt:{delim:';', data:'dmy', dec:',', enc:'ansi', hdr:true, acento:true, parc:true, abs:false, nsuDig:false, split:true, splitInt:'30', splitResto:'first', splitFds:true, prazoDias:0, prazoFds:true, autUlt:0, autNsu:true, hora:true, horaCol:'', horaFmt:'hms', semNeg:true, pdfGap:0.8}, prazoRegras:[], trocas:[]};
 }
-function loadPerfis(){ try{ perfis = JSON.parse(localStorage.getItem(LS_KEY)||'{}')||{}; }catch(e){ perfis = {}; } }
-function savePerfis(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(perfis)); return true; }catch(e){ return false; } }
+/* Perfis prontos que vêm dentro do próprio arquivo: voltam sozinhos mesmo se o navegador for limpo */
+const PERFIS_PADRAO = /*PERFIS_PADRAO*/{"CIELO VENDAS": {"nome": "CIELO VENDAS", "map": {"operadora": {"src": "col", "col": 6, "colName": "Bandeira", "fixed": ""}, "tipo": {"src": "col", "col": 4, "colName": "Forma de pagamento", "fixed": ""}, "captura": {"src": "col", "col": 29, "colName": "Tipo de captura", "fixed": ""}, "nsu": {"src": "col", "col": 16, "colName": "NSU/DOC", "fixed": ""}, "aut": {"src": "col", "col": 15, "colName": "Código de autorização", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "col", "col": 5, "colName": "Quantidade total de parcelas", "fixed": ""}, "dvenda": {"src": "col", "col": 0, "colName": "Data da venda", "fixed": ""}, "dvecto": {"src": "col", "col": 14, "colName": "Data prevista do pagamento", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "Valor bruto", "fixed": ""}, "vliq": {"src": "col", "col": 9, "colName": "Valor líquido", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "Hora da venda", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": [{"de": "Crédito parcelado loja", "para": "PARCELADO LOJA"}, {"de": "Crédito pré-pago", "para": "CRED PRE"}, {"de": "Crédito parcelado administradora", "para": "PARCELADO ADM"}]}, "GOODCARD VENDAS": {"nome": "GOODCARD VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "GOODCARD VENDAS"}, "tipo": {"src": "col", "col": 11, "colName": "Produto", "fixed": ""}, "captura": {"src": "col", "col": 12, "colName": "Rede Captura", "fixed": ""}, "nsu": {"src": "col", "col": 1, "colName": "Autorização", "fixed": ""}, "aut": {"src": "col", "col": 1, "colName": "Autorização", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "col", "col": 4, "colName": "Qtd. Parcelas", "fixed": ""}, "dvenda": {"src": "col", "col": 3, "colName": "Data / Hora", "fixed": ""}, "dvecto": {"src": "col", "col": 6, "colName": "Pagamento", "fixed": ""}, "vbruto": {"src": "col", "col": 15, "colName": "Valor Bruto", "fixed": ""}, "vliq": {"src": "col", "col": 18, "colName": "Valor de Reembolso", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 39, "prazoFds": true, "autUlt": 6, "autNsu": true, "hora": true, "horaCol": "", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [{"col": "Produto", "txt": "Fleet", "dias": 38}, {"col": "Produto", "txt": "Cargo", "dias": 38}], "trocas": []}, "NEO VENDAS": {"nome": "NEO VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "NEO VENDAS"}, "tipo": {"src": "col", "col": 8, "colName": "TIPO VENDA", "fixed": ""}, "captura": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nsu": {"src": "col", "col": 0, "colName": "CÓDIGO TRANSAÇÃO", "fixed": ""}, "aut": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "dvenda": {"src": "col", "col": 2, "colName": "DATA", "fixed": ""}, "dvecto": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "VALOR R$", "fixed": ""}, "vliq": {"src": "none", "col": -1, "colName": "", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "HORA", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": []}, "PRIME VENDAS": {"nome": "PRIME VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "PRIME VENDAS"}, "tipo": {"src": "col", "col": 8, "colName": "TIPO VENDA", "fixed": ""}, "captura": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nsu": {"src": "col", "col": 0, "colName": "CÓDIGO TRANSAÇÃO", "fixed": ""}, "aut": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "dvenda": {"src": "col", "col": 2, "colName": "DATA", "fixed": ""}, "dvecto": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "VALOR R$", "fixed": ""}, "vliq": {"src": "none", "col": -1, "colName": "", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "HORA", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": []}}/*FIM_PERFIS_PADRAO*/;
+let perfisArquivo = {};   // perfis.json publicado junto com a página (GitHub)
+function lsGet(k, def){ try{ const v = localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+function loadPerfis(){
+  const removidos = lsGet(LS_KEY+'_removidos', []);
+  const locais = lsGet(LS_KEY, {}) || {};
+  perfis = {};
+  [PERFIS_PADRAO, perfisArquivo].forEach(src=>Object.entries(src||{}).forEach(([n,p])=>{ if(!removidos.includes(n)) perfis[n] = JSON.parse(JSON.stringify(p)); }));
+  Object.assign(perfis, locais);
+}
+function savePerfis(){ return lsSet(LS_KEY, perfis); }
+function origemPerfil(n){
+  const locais = lsGet(LS_KEY, {}) || {};
+  if(locais[n]) return 'navegador';
+  if(perfisArquivo[n]) return 'arquivo';
+  if(PERFIS_PADRAO[n]) return 'padrão';
+  return '';
+}
+async function carregarPerfisArquivo(){
+  if(!/^https?:/.test(location.protocol)) return;
+  try{
+    const r = await fetch('perfis.json', {cache:'no-store'});
+    if(!r.ok) return;
+    const obj = await r.json();
+    if(obj && typeof obj==='object'){ perfisArquivo = obj; const sel=$('selPerfil').value; loadPerfis(); renderPerfis(sel); renderBackup(); }
+  }catch(e){}
+}
+function renderBackup(msg){
+  const el = $('backupInfo'); if(!el) return;
+  const nomes = Object.keys(perfis);
+  const locais = Object.keys(lsGet(LS_KEY, {})||{});
+  const ult = lsGet(LS_KEY+'_backup', null);
+  const pend = lsGet(LS_KEY+'_pendente', false);
+  let h = `<b>${nomes.length}</b> perfil(is) disponíveis`;
+  const pad = nomes.filter(n=>origemPerfil(n)==='padrão').length, arq = nomes.filter(n=>origemPerfil(n)==='arquivo').length;
+  if(pad) h += ` · ${pad} já vêm na conciliadora`;
+  if(arq) h += ` · ${arq} do arquivo perfis.json`;
+  if(locais.length) h += ` · ${locais.length} salvos só neste navegador`;
+  h += ` · Último backup: ${ult ? esc(ult) : 'nenhum'}`;
+  const alerta = msg || (pend ? 'Há alterações de perfil que ainda não estão no backup. Clique em "Baixar backup dos perfis" e guarde o arquivo.' : '');
+  el.innerHTML = h + (alerta ? `<div class="msg warn" style="margin:6px 0 0">${esc(alerta)}</div>` : '');
+}
+async function baixarBackup(){
+  const d = new Date(), stamp = d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  await saveFile('perfis.json', JSON.stringify(perfis, null, 1));
+  lsSet(LS_KEY+'_backup', pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()));
+  lsSet(LS_KEY+'_pendente', false);
+  renderBackup();
+}
 
 /* ================== Utilidades ================== */
 const $ = id => document.getElementById(id);
@@ -978,15 +1029,22 @@ $('btnSalvar').addEventListener('click',()=>{
   if(!nome){ $('nomePerfil').focus(); toast('Dê um nome ao perfil'); return; }
   cfg.nome = nome; $('nomePerfil').value = nome;
   perfis[nome] = JSON.parse(JSON.stringify(cfg));
-  const ok = savePerfis();
+  const locais = lsGet(LS_KEY, {})||{}; locais[nome] = perfis[nome];
+  const ok = lsSet(LS_KEY, locais);
+  const rem = lsGet(LS_KEY+'_removidos', []).filter(n=>n!==nome); lsSet(LS_KEY+'_removidos', rem);
+  lsSet(LS_KEY+'_pendente', true);
   renderPerfis(nome);
-  toast(ok?'Perfil "'+nome+'" salvo neste navegador':'Não foi possível salvar aqui; use Exportar perfis para guardar');
+  toast(ok?'Perfil "'+nome+'" salvo. Baixe o backup para não perder':'Não foi possível salvar aqui; use Baixar backup dos perfis');
+  renderBackup(`Perfil "${nome}" salvo neste navegador. Clique em "Baixar backup dos perfis" e guarde o arquivo perfis.json (no GitHub, junto com a conciliadora) para não perder se o navegador for limpo.`);
   if(table.length) convert();
 });
 $('btnExcluir').addEventListener('click',e=>{
   const n = $('selPerfil').value; if(!n){ toast('Selecione um perfil salvo'); return; }
   if(e.target.textContent!=='Confirmar exclusão'){ e.target.textContent='Confirmar exclusão'; setTimeout(()=>e.target.textContent='Excluir',4000); return; }
-  delete perfis[n]; savePerfis(); renderPerfis(''); e.target.textContent='Excluir'; toast('Perfil excluído');
+  const locais = lsGet(LS_KEY, {})||{}; delete locais[n]; lsSet(LS_KEY, locais);
+  if(PERFIS_PADRAO[n] || perfisArquivo[n]){ const rem=lsGet(LS_KEY+'_removidos', []); if(!rem.includes(n)) rem.push(n); lsSet(LS_KEY+'_removidos', rem); }
+  lsSet(LS_KEY+'_pendente', true);
+  loadPerfis(); renderPerfis(''); e.target.textContent='Excluir'; toast('Perfil excluído'); renderBackup();
 });
 $('btnExportar').addEventListener('click',()=>{
   $('boxIO').classList.remove('hidden');
@@ -1007,8 +1065,10 @@ $('ioFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(f
 $('ioAplicar').addEventListener('click',()=>{
   try{
     const obj = JSON.parse($('ioText').value);
-    let n=0; Object.entries(obj).forEach(([k,v])=>{ if(v && v.map){ perfis[k]=v; n++; } });
-    savePerfis(); renderPerfis(''); $('boxIO').classList.add('hidden'); toast(n+' perfil(is) importado(s)');
+    const locais = lsGet(LS_KEY, {})||{}; const rem = lsGet(LS_KEY+'_removidos', []);
+    let n=0; Object.entries(obj).forEach(([k,v])=>{ if(v && v.map){ locais[k]=v; n++; const i=rem.indexOf(k); if(i>=0) rem.splice(i,1); } });
+    lsSet(LS_KEY, locais); lsSet(LS_KEY+'_removidos', rem);
+    loadPerfis(); renderPerfis(''); renderBackup(); $('boxIO').classList.add('hidden'); toast(n+' perfil(is) importado(s)');
   }catch(err){ toast('Texto inválido'); }
 });
 $('ioCopiar').addEventListener('click',()=>copyText($('ioText').value));
@@ -1045,7 +1105,8 @@ $('btnCopiar').addEventListener('click',()=>{ if(lastCsv) copyText(lastCsv.text)
 /* ---------- início ---------- */
 function syncSplit(){ $('splitOpts').style.opacity = $('optSplit').checked?1:.45; }
 $('optSplit').addEventListener('change',syncSplit);
-loadPerfis(); renderPerfis(''); optsToUI(); syncSplit();
+loadPerfis(); renderPerfis(''); optsToUI(); syncSplit(); renderBackup(); carregarPerfisArquivo();
+$('btnBackup').addEventListener('click', baixarBackup);
 </script>
 </body>
 </html>
