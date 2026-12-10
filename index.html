@@ -147,6 +147,29 @@ details summary{cursor:pointer;color:var(--primary);font-weight:600;font-size:14
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--brand);color:#fff;padding:11px 18px;border-radius:11px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25);border-bottom:3px solid var(--gold)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 30px}
+/* barra fixa com o download, sempre à vista */
+body.com-barra{padding-bottom:84px}
+#barraCsv{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--brand);color:#fff;border-top:4px solid;border-image:var(--faixa) 1;box-shadow:0 -6px 20px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .25s}
+#barraCsv.on{transform:none}
+#barraCsv .in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#barraCsv .res{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;flex:1;min-width:0}
+#barraCsv .res b{font-family:var(--disp);font-size:22px;color:var(--gold);font-weight:700}
+#barraCsv .res span{font-size:13px;color:#C9D8CE}
+#barraCsv .perf{font-family:var(--disp);font-size:16px;font-weight:600;color:#fff;background:rgba(255,255,255,.1);border-radius:999px;padding:3px 12px}
+#barraCsv .alerta{color:#FFD9D4;font-size:14px;font-weight:600}
+#barraCsv button{min-height:42px}
+#barraCsv button.lite{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+#barraCsv button.lite:hover{background:rgba(255,255,255,.1)}
+#barraCsv .res > div{white-space:nowrap}
+@media (max-width:700px){
+  #barraCsv .in{padding:8px 12px;gap:8px}
+  #barraCsv .res{gap:12px;flex-basis:100%}
+  #barraCsv .res span.opc,#barraCsv .perf,#btnVer{display:none}
+  #barraCsv .res b{font-size:19px}
+  #barraCsv button{min-height:40px;padding:7px 12px}
+  #btnBaixar2{flex:1}
+  body.com-barra{padding-bottom:110px}
+}
 </style>
 </head>
 <body>
@@ -304,6 +327,12 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 30px
 
 </main>
 <footer>Posto Trevo · Conciliadora de Cartões · os relatórios são lidos só no seu navegador</footer>
+<div id="barraCsv" aria-live="polite"><div class="in">
+  <div class="res" id="barraRes"></div>
+  <button class="lite" id="btnVer">Ver resultado</button>
+  <button class="lite" id="btnCopiar2">Copiar CSV</button>
+  <button class="gold big" id="btnBaixar2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar CSV</button>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -952,6 +981,7 @@ function convert(){
     stat(ign.length,'Linhas ignoradas');
   $('outName').textContent = lastCsv.name;
   $('btnBaixar').disabled = $('btnCopiar').disabled = !out.length || faltando.length>0;
+  atualizarBarra(out.length - linhasSplit + nSplit, sumB, faltando, out.length);
   // prévia saída
   const cols = hdrLine.map((h,i)=>h||('Col '+(i+1)));
   let th = '<thead><tr><th class="rn">#</th>'+cols.map((c,i)=>`<th>${pad2(i+1)} · ${esc(c)}</th>`).join('')+'</tr></thead><tbody>';
@@ -1044,7 +1074,7 @@ async function handleFiles(list){
 }
 function afterTable(redetect, novoArquivo){
   buildTable();
-  if(!table.length){ ['cardSrc','cardMap','cardOut'].forEach(id=>$(id).classList.add('hidden')); return; }
+  if(!table.length){ ['cardSrc','cardMap','cardOut'].forEach(id=>$(id).classList.add('hidden')); $('barraCsv').classList.remove('on'); document.body.classList.remove('com-barra'); return; }
   if(redetect) $('hdrRow').value = detectHeader()+1;
   refreshHeaders();
   if(novoArquivo){ const m = conferirPerfil(); if(m) $('fileMsgs').insertAdjacentHTML('beforeend', `<div class="msg ${m[0]}">${esc(m[1])}</div>`); }
@@ -1204,6 +1234,19 @@ async function copyText(t){
   catch(e){ toast('Não foi possível copiar automaticamente'); }
 }
 $('btnBaixar').addEventListener('click',()=>{ if(lastCsv) saveFile(lastCsv.name, lastCsv.bytes); });
+$('btnBaixar2').addEventListener('click',()=>{ if(lastCsv) saveFile(lastCsv.name, lastCsv.bytes); });
+$('btnCopiar2').addEventListener('click',()=>{ if(lastCsv) copyText(lastCsv.text); });
+$('btnVer').addEventListener('click',()=>{ $('cardOut').scrollIntoView({behavior:'smooth', block:'start'}); });
+function atualizarBarra(vendas, bruto, faltando, linhas){
+  const ok = linhas>0 && !faltando.length;
+  const perf = $('selPerfil').value || cfg.nome || '';
+  let h = perf ? `<span class="perf">${esc(perf)}</span>` : '';
+  if(ok) h += `<div><b>${vendas}</b> <span>vendas</span></div><div><b>R$ ${brl(bruto)}</b> <span>valor bruto</span></div><span class="opc">${esc(lastCsv?lastCsv.name:'')}</span>`;
+  else h += `<span class="alerta">${faltando.length ? 'Falta ligar: '+esc(faltando.join(', ')) : 'Nenhuma venda válida ainda: confira o passo 4'}</span>`;
+  $('barraRes').innerHTML = h;
+  $('btnBaixar2').disabled = $('btnCopiar2').disabled = !ok;
+  $('barraCsv').classList.add('on'); document.body.classList.add('com-barra');
+}
 $('btnCopiar').addEventListener('click',()=>{ if(lastCsv) copyText(lastCsv.text); });
 
 /* ---------- início ---------- */
