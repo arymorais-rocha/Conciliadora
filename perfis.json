@@ -1,1 +1,692 @@
-{"CIELO VENDAS": {"nome": "CIELO VENDAS", "map": {"operadora": {"src": "col", "col": 6, "colName": "Bandeira", "fixed": ""}, "tipo": {"src": "col", "col": 4, "colName": "Forma de pagamento", "fixed": ""}, "captura": {"src": "col", "col": 29, "colName": "Tipo de captura", "fixed": ""}, "nsu": {"src": "col", "col": 16, "colName": "NSU/DOC", "fixed": ""}, "aut": {"src": "col", "col": 15, "colName": "Código de autorização", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "col", "col": 5, "colName": "Quantidade total de parcelas", "fixed": ""}, "dvenda": {"src": "col", "col": 0, "colName": "Data da venda", "fixed": ""}, "dvecto": {"src": "col", "col": 14, "colName": "Data prevista do pagamento", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "Valor bruto", "fixed": ""}, "vliq": {"src": "col", "col": 9, "colName": "Valor líquido", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "Hora da venda", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": [{"de": "Crédito parcelado loja", "para": "PARCELADO LOJA"}, {"de": "Crédito pré-pago", "para": "CRED PRE"}, {"de": "Crédito parcelado administradora", "para": "PARCELADO ADM"}]}, "GOODCARD VENDAS": {"nome": "GOODCARD VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "GOODCARD VENDAS"}, "tipo": {"src": "col", "col": 11, "colName": "Produto", "fixed": ""}, "captura": {"src": "col", "col": 12, "colName": "Rede Captura", "fixed": ""}, "nsu": {"src": "col", "col": 1, "colName": "Autorização", "fixed": ""}, "aut": {"src": "col", "col": 1, "colName": "Autorização", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "col", "col": 4, "colName": "Qtd. Parcelas", "fixed": ""}, "dvenda": {"src": "col", "col": 3, "colName": "Data / Hora", "fixed": ""}, "dvecto": {"src": "col", "col": 6, "colName": "Pagamento", "fixed": ""}, "vbruto": {"src": "col", "col": 15, "colName": "Valor Bruto", "fixed": ""}, "vliq": {"src": "col", "col": 18, "colName": "Valor de Reembolso", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 39, "prazoFds": true, "autUlt": 6, "autNsu": true, "hora": true, "horaCol": "", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [{"col": "Produto", "txt": "Fleet", "dias": 38}, {"col": "Produto", "txt": "Cargo", "dias": 38}], "trocas": []}, "NEO VENDAS": {"nome": "NEO VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "NEO VENDAS"}, "tipo": {"src": "col", "col": 8, "colName": "TIPO VENDA", "fixed": ""}, "captura": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nsu": {"src": "col", "col": 0, "colName": "CÓDIGO TRANSAÇÃO", "fixed": ""}, "aut": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "dvenda": {"src": "col", "col": 2, "colName": "DATA", "fixed": ""}, "dvecto": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "VALOR R$", "fixed": ""}, "vliq": {"src": "none", "col": -1, "colName": "", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "HORA", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": []}, "PRIME VENDAS": {"nome": "PRIME VENDAS", "map": {"operadora": {"src": "fixed", "col": -1, "colName": "", "fixed": "PRIME VENDAS"}, "tipo": {"src": "col", "col": 8, "colName": "TIPO VENDA", "fixed": ""}, "captura": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nsu": {"src": "col", "col": 0, "colName": "CÓDIGO TRANSAÇÃO", "fixed": ""}, "aut": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "nparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "qparc": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "dvenda": {"src": "col", "col": 2, "colName": "DATA", "fixed": ""}, "dvecto": {"src": "none", "col": -1, "colName": "", "fixed": ""}, "vbruto": {"src": "col", "col": 7, "colName": "VALOR R$", "fixed": ""}, "vliq": {"src": "none", "col": -1, "colName": "", "fixed": ""}}, "pos": {"operadora": 1, "tipo": 2, "captura": 3, "nsu": 4, "aut": 5, "nparc": 6, "qparc": 7, "dvenda": 8, "dvecto": 9, "vbruto": 10, "vliq": 11}, "hdrManual": null, "opt": {"delim": ";", "data": "dmy", "dec": ",", "enc": "ansi", "hdr": true, "acento": true, "parc": true, "abs": false, "nsuDig": false, "split": true, "splitInt": "30", "splitResto": "first", "splitFds": true, "prazoDias": 0, "prazoFds": true, "autUlt": 0, "autNsu": true, "hora": true, "horaCol": "HORA", "horaFmt": "hms", "semNeg": true, "pdfGap": 0.8}, "prazoRegras": [], "trocas": []}}
+{
+ "CIELO VENDAS": {
+  "nome": "CIELO VENDAS",
+  "map": {
+   "operadora": {
+    "src": "col",
+    "col": 6,
+    "colName": "Bandeira",
+    "fixed": ""
+   },
+   "tipo": {
+    "src": "col",
+    "col": 4,
+    "colName": "Forma de pagamento",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "col",
+    "col": 29,
+    "colName": "Tipo de captura",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 16,
+    "colName": "NSU/DOC",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "col",
+    "col": 15,
+    "colName": "Código de autorização",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "col",
+    "col": 5,
+    "colName": "Quantidade total de parcelas",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 0,
+    "colName": "Data da venda",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "col",
+    "col": 14,
+    "colName": "Data prevista do pagamento",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 7,
+    "colName": "Valor bruto",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "col",
+    "col": 9,
+    "colName": "Valor líquido",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 0,
+   "prazoFds": true,
+   "autUlt": 0,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "Hora da venda",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [],
+  "trocas": [
+   {
+    "de": "Crédito parcelado loja",
+    "para": "PARCELADO LOJA"
+   },
+   {
+    "de": "Crédito pré-pago",
+    "para": "CRED PRE"
+   },
+   {
+    "de": "Crédito parcelado administradora",
+    "para": "PARCELADO ADM"
+   }
+  ]
+ },
+ "GOODCARD VENDAS": {
+  "nome": "GOODCARD VENDAS",
+  "map": {
+   "operadora": {
+    "src": "fixed",
+    "col": -1,
+    "colName": "",
+    "fixed": "GOODCARD VENDAS"
+   },
+   "tipo": {
+    "src": "col",
+    "col": 11,
+    "colName": "Produto",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "col",
+    "col": 12,
+    "colName": "Rede Captura",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 1,
+    "colName": "Autorização",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "col",
+    "col": 1,
+    "colName": "Autorização",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "col",
+    "col": 4,
+    "colName": "Qtd. Parcelas",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 3,
+    "colName": "Data / Hora",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "col",
+    "col": 6,
+    "colName": "Pagamento",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 15,
+    "colName": "Valor Bruto",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "col",
+    "col": 18,
+    "colName": "Valor de Reembolso",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 39,
+   "prazoFds": true,
+   "autUlt": 6,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [
+   {
+    "col": "Produto",
+    "txt": "Fleet",
+    "dias": 38
+   },
+   {
+    "col": "Produto",
+    "txt": "Cargo",
+    "dias": 38
+   }
+  ],
+  "trocas": []
+ },
+ "NEO VENDAS": {
+  "nome": "NEO VENDAS",
+  "map": {
+   "operadora": {
+    "src": "fixed",
+    "col": -1,
+    "colName": "",
+    "fixed": "NEO VENDAS"
+   },
+   "tipo": {
+    "src": "col",
+    "col": 8,
+    "colName": "TIPO VENDA",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 0,
+    "colName": "CÓDIGO TRANSAÇÃO",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 2,
+    "colName": "DATA",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 7,
+    "colName": "VALOR R$",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 0,
+   "prazoFds": true,
+   "autUlt": 0,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "HORA",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [],
+  "trocas": []
+ },
+ "PRIME VENDAS": {
+  "nome": "PRIME VENDAS",
+  "map": {
+   "operadora": {
+    "src": "fixed",
+    "col": -1,
+    "colName": "",
+    "fixed": "PRIME VENDAS"
+   },
+   "tipo": {
+    "src": "col",
+    "col": 8,
+    "colName": "TIPO VENDA",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 0,
+    "colName": "CÓDIGO TRANSAÇÃO",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 2,
+    "colName": "DATA",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 7,
+    "colName": "VALOR R$",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 0,
+   "prazoFds": true,
+   "autUlt": 0,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "HORA",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [],
+  "trocas": []
+ },
+ "VOLUS": {
+  "nome": "VOLUS",
+  "map": {
+   "operadora": {
+    "src": "fixed",
+    "col": -1,
+    "colName": "",
+    "fixed": "VOLUS VENDA"
+   },
+   "tipo": {
+    "src": "col",
+    "col": 16,
+    "colName": "Produto",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 13,
+    "colName": "Aut.",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "col",
+    "col": 13,
+    "colName": "Aut.",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "col",
+    "col": 15,
+    "colName": "Parc.",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 3,
+    "colName": "Data",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "col",
+    "col": 11,
+    "colName": "Data recebimento",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 19,
+    "colName": "Valor",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "col",
+    "col": 23,
+    "colName": "Valor liquído",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 0,
+   "prazoFds": true,
+   "autUlt": 0,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [],
+  "trocas": []
+ },
+ "VALE CARD": {
+  "nome": "VALE CARD",
+  "map": {
+   "operadora": {
+    "src": "fixed",
+    "col": -1,
+    "colName": "",
+    "fixed": "VALE CARD"
+   },
+   "tipo": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "captura": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "nsu": {
+    "src": "col",
+    "col": 1,
+    "colName": "Autorização",
+    "fixed": ""
+   },
+   "aut": {
+    "src": "col",
+    "col": 1,
+    "colName": "Autorização",
+    "fixed": ""
+   },
+   "nparc": {
+    "src": "none",
+    "col": -1,
+    "colName": "",
+    "fixed": ""
+   },
+   "qparc": {
+    "src": "col",
+    "col": 4,
+    "colName": "Plano",
+    "fixed": ""
+   },
+   "dvenda": {
+    "src": "col",
+    "col": 0,
+    "colName": "Data Lançamento",
+    "fixed": ""
+   },
+   "dvecto": {
+    "src": "col",
+    "col": 11,
+    "colName": "Vencimento",
+    "fixed": ""
+   },
+   "vbruto": {
+    "src": "col",
+    "col": 2,
+    "colName": "Valor Transação",
+    "fixed": ""
+   },
+   "vliq": {
+    "src": "col",
+    "col": 9,
+    "colName": "Valor Líquido",
+    "fixed": ""
+   }
+  },
+  "pos": {
+   "operadora": 1,
+   "tipo": 2,
+   "captura": 3,
+   "nsu": 4,
+   "aut": 5,
+   "nparc": 6,
+   "qparc": 7,
+   "dvenda": 8,
+   "dvecto": 9,
+   "vbruto": 10,
+   "vliq": 11
+  },
+  "hdrManual": null,
+  "opt": {
+   "delim": ";",
+   "data": "dmy",
+   "dec": ",",
+   "enc": "ansi",
+   "hdr": true,
+   "acento": true,
+   "parc": true,
+   "abs": false,
+   "nsuDig": false,
+   "split": true,
+   "splitInt": "30",
+   "splitResto": "first",
+   "splitFds": true,
+   "prazoDias": 0,
+   "prazoFds": true,
+   "autUlt": 0,
+   "autNsu": true,
+   "hora": true,
+   "horaCol": "",
+   "horaFmt": "hms",
+   "semNeg": true,
+   "pdfGap": 0.8
+  },
+  "prazoRegras": [],
+  "trocas": []
+ }
+}
