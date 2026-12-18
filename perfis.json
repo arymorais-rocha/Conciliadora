@@ -384,9 +384,9 @@
     "fixed": ""
    },
    "aut": {
-    "src": "none",
-    "col": -1,
-    "colName": "",
+    "src": "col",
+    "col": 0,
+    "colName": "Código Transação",
     "fixed": ""
    },
    "nparc": {
