@@ -372,9 +372,9 @@
     "fixed": ""
    },
    "captura": {
-    "src": "none",
-    "col": -1,
-    "colName": "",
+    "src": "col",
+    "col": 9,
+    "colName": "Terminal",
     "fixed": ""
    },
    "nsu": {
@@ -416,7 +416,7 @@
    "vbruto": {
     "src": "col",
     "col": 7,
-    "colName": "VALOR R$",
+    "colName": "Valor Transação",
     "fixed": ""
    },
    "vliq": {
