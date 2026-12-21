@@ -147,10 +147,30 @@ details summary{cursor:pointer;color:var(--primary);font-weight:600;font-size:14
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--brand);color:#fff;padding:11px 18px;border-radius:11px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25);border-bottom:3px solid var(--gold)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 30px}
+/* abas */
+.abas{display:flex;gap:6px;margin:0 0 14px;border-bottom:2px solid var(--line)}
+.abas button{border:none;border-radius:10px 10px 0 0;background:transparent;color:var(--muted);font-family:var(--disp);font-size:19px;font-weight:600;padding:9px 18px;margin-bottom:-2px;border-bottom:3px solid transparent;min-height:0}
+.abas button:hover{background:#fff;color:var(--brand)}
+.abas button.on{background:#fff;color:var(--brand);border-bottom-color:var(--gold)}
+.drops2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.drops2{grid-template-columns:1fr}}
+.drops2 .drop{padding:22px 16px}
+.drops2 .drop.ok{border-style:solid;border-color:var(--primary);background:var(--primary-soft)}
+.drops2 .dt{font-family:var(--disp);font-size:18px;font-weight:700;color:var(--brand);margin-bottom:2px}
+.drops2 .ds{font-size:13px;color:var(--muted);margin-bottom:10px}
+.drops2 .df{margin-top:8px;font-weight:600;color:var(--primary);font-size:14px;word-break:break-all}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.falta{background:var(--err-bg);color:var(--err)}
+.tag.sobra{background:#E6EEFB;color:#1D4F96}
+.tag.dig{background:var(--warn-bg);color:var(--warn)}
+.stat.vermelho{border-left-color:#C8372D!important}.stat.azul{border-left-color:#2463B5!important}.stat.amarelo{border-left-color:var(--gold)!important}.stat.verde{border-left-color:var(--primary)!important}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 /* barra fixa com o download, sempre à vista */
 body.com-barra{padding-bottom:84px}
 #barraCsv{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--brand);color:#fff;border-top:4px solid;border-image:var(--faixa) 1;box-shadow:0 -6px 20px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .25s}
 #barraCsv.on{transform:none}
+#barraCsv:not(.on){visibility:hidden}
 #barraCsv .in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #barraCsv .res{display:flex;gap:18px;flex-wrap:wrap;align-items:baseline;flex:1;min-width:0}
 #barraCsv .res b{font-family:var(--disp);font-size:22px;color:var(--gold);font-weight:700}
@@ -180,6 +200,8 @@ body.com-barra{padding-bottom:84px}
   <span class="chip-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Arquivos lidos só neste computador</span>
 </div></header>
 <main>
+<nav class="abas"><button id="tabCsv" class="on">Converter relatório em CSV</button><button id="tabPix">Conferir PIX (Banco x Tech Posto)</button></nav>
+<div id="abaCsv">
 <div class="passos"><span><b>1</b> Perfil</span><span><b>2</b> Arquivo</span><span><b>3</b> Conferir leitura</span><span><b>4</b> Ligar colunas</span><span><b>5</b> Baixar CSV</span></div>
 
 <!-- 1. PERFIL -->
@@ -325,6 +347,43 @@ body.com-barra{padding-bottom:84px}
   <details id="detIgn"><summary>Linhas ignoradas</summary><div class="tblwrap" style="margin-top:8px"><table id="tblIgn"></table></div></details>
 </section>
 
+</div><!-- fim abaCsv -->
+
+<div id="abaPix" class="hidden">
+<section class="card">
+  <h2><span class="step">1</span> Arquivos do dia</h2>
+  <p class="sub">Carregue o extrato PIX do <b>banco Sicoob</b> (o correto) e o relatório de PIX do <b>Tech Posto</b>. A conferência sai na hora: o que está no banco e não foi lançado no sistema, o que sobra no sistema e os prováveis erros de digitação do PIX-POS.</p>
+  <div class="drops2">
+    <div class="drop" id="dropBanco">
+      <div class="dt">Extrato do banco (Sicoob)</div><div class="ds">RelatorioPixRecebimento_detalhado.xlsx</div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/></svg>
+      <b>Arraste ou clique</b>
+      <div class="df" id="nomeBanco"></div>
+      <input type="file" id="inBanco" accept=".xlsx,.xls,.csv,.ods" class="hidden">
+    </div>
+    <div class="drop" id="dropTp">
+      <div class="dt">Relatório do Tech Posto</div><div class="ds">PIX.xls (PIX SICOOB e PIX-POS)</div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg>
+      <b>Arraste ou clique</b>
+      <div class="df" id="nomeTp"></div>
+      <input type="file" id="inTp" accept=".xls,.xlsx,.csv,.ods" class="hidden">
+    </div>
+  </div>
+  <div id="pixMsgs"></div>
+</section>
+
+<section class="card hidden" id="cardPixRes">
+  <h2><span class="step">2</span> Resultado da conferência</h2>
+  <div id="pixAlerta"></div>
+  <div class="stats" id="pixStats"></div>
+  <div class="acoes">
+    <button class="gold big" id="btnPixXlsx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar planilha de diferenças</button>
+    <span class="arq" id="pixNome"></span>
+  </div>
+  <div class="grupo" style="margin-bottom:12px"><div class="gt">Divergências</div><div id="pixDiv"></div></div>
+  <details><summary>Ver todas as transações alinhadas</summary><div class="tblwrap" style="margin-top:8px;max-height:480px"><table id="tblPix"></table></div></details>
+</section>
+</div><!-- fim abaPix -->
 </main>
 <footer>Posto Trevo · Conciliadora de Cartões · os relatórios são lidos só no seu navegador</footer>
 <div id="barraCsv" aria-live="polite"><div class="in">
@@ -1224,7 +1283,7 @@ async function saveFile(name, data){
     catch(e){ if(e && e.code==='declined'){ toast('Download cancelado'); return; } if(e && e.code==='rate_limited'){ toast('Aguarde um instante e tente de novo'); return; } }
   }
   try{
-    const blob = new Blob([data], {type: name.endsWith('.json')?'application/json':'text/csv'});
+    const blob = new Blob([data], {type: name.endsWith('.json')?'application/json':(name.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv')});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }catch(e){ toast('Não foi possível baixar aqui; use "Copiar CSV"'); }
@@ -1245,11 +1304,227 @@ function atualizarBarra(vendas, bruto, faltando, linhas){
   else h += `<span class="alerta">${faltando.length ? 'Falta ligar: '+esc(faltando.join(', ')) : 'Nenhuma venda válida ainda: confira o passo 4'}</span>`;
   $('barraRes').innerHTML = h;
   $('btnBaixar2').disabled = $('btnCopiar2').disabled = !ok;
-  $('barraCsv').classList.add('on'); document.body.classList.add('com-barra');
+  if(!$('abaCsv').classList.contains('hidden')){ $('barraCsv').classList.add('on'); document.body.classList.add('com-barra'); }
 }
 $('btnCopiar').addEventListener('click',()=>{ if(lastCsv) copyText(lastCsv.text); });
 
 /* ---------- início ---------- */
+/* ================== Conferência PIX (Banco Sicoob x Tech Posto) ================== */
+const PIX = {banco:null, tp:null, nomeB:'', nomeT:'', res:null};
+function abrirAba(qual){
+  const pix = qual==='pix';
+  $('abaCsv').classList.toggle('hidden', pix); $('abaPix').classList.toggle('hidden', !pix);
+  $('tabCsv').classList.toggle('on', !pix); $('tabPix').classList.toggle('on', pix);
+  const barra = !pix && table.length>0;
+  $('barraCsv').classList.toggle('on', barra); document.body.classList.toggle('com-barra', barra);
+  try{ sessionStorage.setItem('conc_aba', qual); }catch(e){}
+}
+async function lerPlanilhaArq(file){
+  const buf = await file.arrayBuffer();
+  const sh = sheetToRows(buf);
+  return sh.reduce((a,b)=>b.rows.length>a.rows.length?b:a).rows.map(r=>Array.isArray(r)?r:[r]);
+}
+function parseBancoPix(rows){
+  let hi=-1;
+  for(let i=0;i<Math.min(rows.length,60);i++){
+    const n=rows[i].map(c=>norm(cellStr(c)));
+    if(n.some(x=>/id transac/.test(x)) && n.some(x=>/^valor/.test(x))){ hi=i; break; }
+  }
+  if(hi<0) throw new Error('Não encontrei as colunas "ID Transação" e "Valor". Confira se é o extrato PIX do Sicoob.');
+  const H=rows[hi].map(c=>norm(cellStr(c)));
+  const col=re=>H.findIndex(h=>re.test(h));
+  const c={dt:col(/data/), id:col(/id transac/), hist:col(/historico/), pag:col(/pagador/), inst:col(/instituic/), tx:col(/txid|identificador/), val:col(/^valor/)};
+  let periodo='';
+  for(let i=0;i<hi;i++){ const t=rows[i].map(cellStr).join(' '); const m=t.match(/per[ií]odo:?\s*(.+?)(tipo de|$)/i); if(m){ periodo=m[1].trim(); break; } }
+  const out=[];
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]; const d=parseDate(r[c.dt]); const v=parseMoney(r[c.val]);
+    if(!d || v==null) continue;
+    out.push({linha:i+1, dt:cellStr(r[c.dt]), d, id:cellStr(r[c.id]), hist:cellStr(r[c.hist]).replace(/\s+/g,' '), pag:cellStr(r[c.pag]), inst:cellStr(r[c.inst]), txid:cellStr(r[c.tx]), v});
+  }
+  if(!out.length) throw new Error('O extrato do banco não tem nenhuma transação com data e valor.');
+  return {itens:out, periodo};
+}
+function parseTpPix(rows){
+  let cAut=-1,cNsu=-1,cVal=-1,cCod=-1,cDt=-1,fimHdr=-1;
+  for(let i=0;i<Math.min(rows.length,25);i++){
+    rows[i].forEach((c,j)=>{
+      const s=norm(cellStr(c)); if(!s) return;
+      if(/autoriza/.test(s) && cAut<0){ cAut=j; fimHdr=Math.max(fimHdr,i); }
+      else if(/nsu/.test(s) && cNsu<0){ cNsu=j; fimHdr=Math.max(fimHdr,i); }
+      else if(/bruto/.test(s) && cVal<0){ cVal=j; fimHdr=Math.max(fimHdr,i); }
+      else if(/cod.*venda/.test(s) && cCod<0){ cCod=j; }
+      else if(/movimento/.test(s) && cDt<0){ cDt=j; }
+    });
+  }
+  if(cAut<0 || cVal<0) throw new Error('Não encontrei as colunas "Código de Autorização" e "Valor Bruto". Confira se é o relatório de PIX do Tech Posto.');
+  const out=[]; let sec='';
+  for(let i=fimHdr+1;i<rows.length;i++){
+    const r=rows[i]; const txt=r.map(cellStr); const linha=txt.join(' ');
+    if(!linha.trim()) continue;
+    if(/total/i.test(linha)) continue;
+    const v=parseMoney(r[cVal]); const aut=txt[cAut]||'';
+    if(v!=null && aut){ out.push({linha:i+1, sec, cod:cCod>=0?txt[cCod]:'', aut, nsu:cNsu>=0?(txt[cNsu]||''):'', dt:cDt>=0?txt[cDt]:'', v}); }
+    else { const first=txt.find(x=>x); if(first && /[a-z]/i.test(first) && v==null) sec=first.replace(/\s*\[.*$/,'').trim(); }
+  }
+  if(!out.length) throw new Error('O relatório do Tech Posto não tem nenhuma transação com autorização e valor.');
+  return {itens:out};
+}
+const STATUS_PIX = {ok:'OK', falta:'FALTANDO NO TECH POSTO', sobra:'SOBRANDO NO TECH POSTO', dig:'PROVÁVEL ERRO DE DIGITAÇÃO', val:'VALOR DIFERENTE'};
+function finalBanco(b){ return (b.txid && b.txid!=='-' ? b.txid : b.id).toUpperCase(); }
+function dataDoTxid(s){
+  let m=/^T\d{3}\d{14}\d{2}(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(s||'');
+  if(m) return {txt:`${m[1]}/${m[2]}/20${m[3]} ${m[4]}:${m[5]}`, dia:`${m[1]}/${m[2]}/20${m[3]}`};
+  return null;
+}
+function umaLetraDif(a,b){ if(a.length!==b.length) return false; let n=0; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) n++; return n===1; }
+function conciliarPix(bk, tp){
+  const usados=new Set(); const linhas=[];
+  tp.forEach(t=>{ t.m=-1; });
+  const liga=(t,i,como,st)=>{ usados.add(i); t.m=i; linhas.push({b:bk[i], t, como, st}); };
+  // 1) ligação exata: ID Transação = NSU, ou TxID = autorização
+  tp.forEach(t=>{
+    const i=bk.findIndex((b,k)=>!usados.has(k) && ((t.nsu && t.nsu===b.id) || (t.aut && (t.aut===b.txid || t.aut===b.id))));
+    if(i>=0) liga(t,i,'ID/TxID completo', Math.abs(bk[i].v-t.v)<0.005?'ok':'val');
+  });
+  // 2) PIX-POS: autorização curta = final do TxID (ou do ID quando não há TxID), mesmo valor
+  const curtas = tp.filter(t=>t.m<0 && t.aut.length<=8);
+  curtas.forEach(t=>{
+    const a=t.aut.toUpperCase();
+    const i=bk.findIndex((b,k)=>!usados.has(k) && finalBanco(b).endsWith(a) && Math.abs(b.v-t.v)<0.005);
+    if(i>=0) liga(t,i,'4 últimos ('+t.aut+')','ok');
+  });
+  // 2b) final bate mas valor diferente
+  curtas.filter(t=>t.m<0).forEach(t=>{
+    const a=t.aut.toUpperCase();
+    const c=bk.map((b,k)=>k).filter(k=>!usados.has(k) && finalBanco(bk[k]).endsWith(a));
+    if(c.length===1) liga(t,c[0],'4 últimos ('+t.aut+')','val');
+  });
+  // 3) provável erro de digitação: mesmo valor, final difere em 1 caractere
+  curtas.filter(t=>t.m<0).forEach(t=>{
+    const a=t.aut.toUpperCase();
+    const i=bk.findIndex((b,k)=>!usados.has(k) && Math.abs(b.v-t.v)<0.005 && umaLetraDif(finalBanco(b).slice(-a.length), a));
+    if(i>=0) liga(t,i,'digitado '+t.aut+' / banco '+finalBanco(bk[i]).slice(-a.length),'dig');
+  });
+  const diasBanco = new Set(bk.map(b=>fmtDate(b.d,'dmy')));
+  bk.forEach((b,i)=>{ if(!usados.has(i)) linhas.push({b, t:null, como:'', st:'falta'}); });
+  tp.forEach(t=>{ if(t.m<0){ const d=dataDoTxid(t.aut); const obs = d && !diasBanco.has(d.dia) ? `TxID indica venda em ${d.txt}, fora do período do extrato do banco` : ''; linhas.push({b:null, t, como:'', st:'sobra', obs}); } });
+  linhas.forEach(l=>{
+    if(l.st==='dig') l.obs = `Mesmo valor; no Tech Posto foi lançado "${l.t.aut}" e o final no banco é "${finalBanco(l.b).slice(-l.t.aut.length)}". Corrigir a autorização no Tech Posto.`;
+    if(l.st==='val') l.obs = `Banco R$ ${brl(l.b.v)} x Tech Posto R$ ${brl(l.t.v)}.`;
+    if(l.st==='falta') l.obs = 'Está no banco e não foi lançado no Tech Posto.';
+    if(l.st==='sobra' && !l.obs) l.obs = 'Lançado no Tech Posto e não encontrado no extrato do banco.';
+  });
+  const valor = l => l.b ? l.b.v : l.t.v;
+  const ord = {falta:1, sobra:2, dig:3, val:4, ok:5};
+  linhas.sort((x,y)=> valor(x)-valor(y) || (x.b&&y.b ? x.b.dt.localeCompare(y.b.dt) : ord[x.st]-ord[y.st]));
+  return linhas;
+}
+function rodarPix(){
+  if(!PIX.banco || !PIX.tp) return;
+  const L = conciliarPix(PIX.banco.itens, PIX.tp.itens);
+  PIX.res = L;
+  const soma = a => a.reduce((s,x)=>s+x,0);
+  const totB = soma(PIX.banco.itens.map(b=>b.v)), totT = soma(PIX.tp.itens.map(t=>t.v));
+  const cnt = st => L.filter(l=>l.st===st);
+  const falt=cnt('falta'), sob=cnt('sobra'), dig=cnt('dig'), val=cnt('val');
+  const vF=soma(falt.map(l=>l.b.v)), vS=soma(sob.map(l=>l.t.v));
+  $('pixStats').innerHTML =
+    `<div class="stat verde"><div class="v">R$ ${brl(totB)}</div><div class="k">Banco · ${PIX.banco.itens.length} PIX</div></div>`+
+    `<div class="stat azul"><div class="v">R$ ${brl(totT)}</div><div class="k">Tech Posto · ${PIX.tp.itens.length} PIX</div></div>`+
+    `<div class="stat vermelho"><div class="v">${falt.length} · R$ ${brl(vF)}</div><div class="k">Faltando no Tech Posto</div></div>`+
+    `<div class="stat azul"><div class="v">${sob.length} · R$ ${brl(vS)}</div><div class="k">Sobrando no Tech Posto</div></div>`+
+    `<div class="stat amarelo"><div class="v">${dig.length+val.length}</div><div class="k">Digitação / valor diferente</div></div>`;
+  const dif = Math.round((totB-totT)*100)/100;
+  let al = '';
+  const nDiv = falt.length+sob.length+dig.length+val.length;
+  if(!nDiv) al = `<div class="msg ok">Tudo conferido: os ${PIX.banco.itens.length} PIX do banco estão lançados no Tech Posto.</div>`;
+  else if(Math.abs(dif)<0.005) al = `<div class="msg warn">Os totais batem (R$ ${brl(totB)}), mas há ${nDiv} divergência(s) que se compensam. Veja abaixo.</div>`;
+  else al = `<div class="msg err">Diferença de R$ ${brl(dif)} entre o banco e o Tech Posto. ${nDiv} divergência(s) abaixo.</div>`;
+  if(PIX.banco.periodo) al = `<div class="small muted" style="margin-bottom:4px">Período do extrato do banco: <b>${esc(PIX.banco.periodo)}</b></div>` + al;
+  $('pixAlerta').innerHTML = al;
+  const tag = st => `<span class="tag ${st==='ok'?'ok':st==='falta'?'falta':st==='sobra'?'sobra':'dig'}">${STATUS_PIX[st]}</span>`;
+  const divs = L.filter(l=>l.st!=='ok');
+  $('pixDiv').innerHTML = divs.length ? `<div class="tblwrap"><table><thead><tr><th>Situação</th><th class="num">Valor</th><th>Data/Hora (banco)</th><th>Pagador</th><th>Autorização Tech Posto</th><th>Final no banco</th><th>O que fazer</th></tr></thead><tbody>${
+    divs.map(l=>`<tr><td>${tag(l.st)}</td><td class="num"><b>${brl(l.b?l.b.v:l.t.v)}</b></td><td>${esc(l.b?l.b.dt:'—')}</td><td style="white-space:normal;max-width:190px">${esc(l.b?l.b.pag:'—')}</td><td style="white-space:normal;word-break:break-all;max-width:150px">${esc(l.t?l.t.aut:'—')}</td><td>${esc(l.b?finalBanco(l.b).slice(-4):'—')}</td><td style="white-space:normal;min-width:220px">${esc(l.obs||'')}</td></tr>`).join('')
+  }</tbody></table></div>` : '<div class="msg ok">Nenhuma divergência.</div>';
+  $('tblPix').innerHTML = `<thead><tr><th class="rn">Item</th><th class="num">Banco</th><th class="num">Tech Posto</th><th>Situação</th><th>Data/Hora</th><th>Pagador</th><th>Autorização TP</th><th>Tipo TP</th><th>Ligação</th></tr></thead><tbody>${
+    L.map((l,i)=>`<tr><td class="rn">${i+1}</td><td class="num">${l.b?brl(l.b.v):''}</td><td class="num">${l.t?brl(l.t.v):''}</td><td>${tag(l.st)}</td><td>${esc(l.b?l.b.dt:'')}</td><td>${esc(l.b?l.b.pag:'')}</td><td>${esc(l.t?l.t.aut:'')}</td><td>${esc(l.t?l.t.sec:'')}</td><td>${esc(l.como)}</td></tr>`).join('')
+  }</tbody>`;
+  const dia = PIX.banco.itens[0] ? fmtDate(PIX.banco.itens[0].d,'iso') : 'pix';
+  PIX.nomeArq = `conferencia_pix_${dia}.xlsx`;
+  $('pixNome').textContent = PIX.nomeArq;
+  $('cardPixRes').classList.remove('hidden');
+}
+function planilhaPix(){
+  const L = PIX.res; const n = L.length;
+  const cab = ['Item','Coluna 1 (Banco - Correta)','Coluna 2 (Tech Posto)','Diferença','Status','Data/Hora (Banco)','Pagador','Instituição','ID Transação (Banco)','TxID (Banco)','Autorização Tech Posto','NSU Tech Posto','Cód. Venda Tech Posto','Tipo Tech Posto','Como foi ligado','Observação'];
+  const aoa = [cab];
+  L.forEach((l,i)=>{
+    const vb = l.b?Math.round(l.b.v*100)/100:null, vt = l.t?Math.round(l.t.v*100)/100:null;
+    aoa.push([i+1, vb, vt, (vb!=null&&vt!=null&&Math.abs(vb-vt)>=0.005)?Math.round((vb-vt)*100)/100:null, STATUS_PIX[l.st],
+      l.b?l.b.dt:'', l.b?l.b.pag:'', l.b?l.b.inst:'', l.b?l.b.id:'', l.b?l.b.txid:'', l.t?l.t.aut:'', l.t?l.t.nsu:'', l.t?l.t.cod:'', l.t?l.t.sec:'', l.como, l.obs||'']);
+  });
+  aoa.push(['TOTAL', null, null, null, '']);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const fim = n+1, tot = n+2;
+  ws['B'+tot] = {t:'n', f:`SUM(B2:B${fim})`}; ws['C'+tot] = {t:'n', f:`SUM(C2:C${fim})`}; ws['D'+tot] = {t:'n', f:`B${tot}-C${tot}`};
+  for(let r=2;r<=tot;r++) ['B','C','D'].forEach(c=>{ if(ws[c+r]) ws[c+r].z='#,##0.00'; });
+  ws['!cols'] = [6,22,20,11,30,19,32,24,36,38,24,36,14,16,22,70].map(w=>({wch:w}));
+  ws['!autofilter'] = {ref:`A1:P${fim}`};
+  const T = "'Tabela Alinhada'";
+  const r2 = [['RESUMO DA CONFERÊNCIA'],[],['Indicador','Quantidade','Valor Total'],
+    ['Total Coluna 1 (Banco - Correta)', {t:'n',f:`COUNT(${T}!B2:B${fim})`}, {t:'n',f:`SUM(${T}!B2:B${fim})`}],
+    ['Total Coluna 2 (Tech Posto)', {t:'n',f:`COUNT(${T}!C2:C${fim})`}, {t:'n',f:`SUM(${T}!C2:C${fim})`}],
+    ['Faltando no Tech Posto (está no banco)', {t:'n',f:`COUNTIF(${T}!E2:E${fim},"${STATUS_PIX.falta}")`}, {t:'n',f:`SUMIF(${T}!E2:E${fim},"${STATUS_PIX.falta}",${T}!B2:B${fim})`}],
+    ['Sobrando no Tech Posto (não está no banco)', {t:'n',f:`COUNTIF(${T}!E2:E${fim},"${STATUS_PIX.sobra}")`}, {t:'n',f:`SUMIF(${T}!E2:E${fim},"${STATUS_PIX.sobra}",${T}!C2:C${fim})`}],
+    ['Prováveis erros de digitação da autorização', {t:'n',f:`COUNTIF(${T}!E2:E${fim},"${STATUS_PIX.dig}")`}, {t:'n',f:`SUMIF(${T}!E2:E${fim},"${STATUS_PIX.dig}",${T}!B2:B${fim})`}],
+    ['Valor diferente', {t:'n',f:`COUNTIF(${T}!E2:E${fim},"${STATUS_PIX.val}")`}, {t:'n',f:`SUMIF(${T}!E2:E${fim},"${STATUS_PIX.val}",${T}!D2:D${fim})`}],
+    ['Diferença Líquida (Banco - Tech Posto)', {t:'n',f:'B4-B5'}, {t:'n',f:'C4-C5'}],
+    [],[],['DETALHAMENTO DAS DIVERGÊNCIAS'],[],
+    ['Linha na Tabela Alinhada','Valor','Ocorrência','Data/Hora (Banco)','Pagador','Autorização Tech Posto','Final no banco','O que fazer']];
+  L.forEach((l,i)=>{ if(l.st!=='ok') r2.push([i+2, Math.round((l.b?l.b.v:l.t.v)*100)/100, STATUS_PIX[l.st], l.b?l.b.dt:'', l.b?l.b.pag:'', l.t?l.t.aut:'', l.b?finalBanco(l.b).slice(-4):'', l.obs||'']); });
+  const ws2 = XLSX.utils.aoa_to_sheet(r2);
+  for(let r=4;r<=9;r++){ if(ws2['C'+r]) ws2['C'+r].z='#,##0.00'; }
+  for(let r=15;r<=r2.length;r++){ if(ws2['B'+r]) ws2['B'+r].z='#,##0.00'; }
+  ws2['!cols'] = [44,14,30,20,32,24,14,80].map(w=>({wch:w}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tabela Alinhada');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Resumo e Faltantes');
+  return new Uint8Array(XLSX.write(wb, {type:'array', bookType:'xlsx'}));
+}
+function ligarDropPix(dropId, inId, nomeId, qual){
+  const d=$(dropId), inp=$(inId);
+  d.addEventListener('click',()=>inp.click());
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); d.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); d.classList.remove('over'); }));
+  const tratar = async f=>{
+    if(!f) return;
+    $('pixMsgs').innerHTML='';
+    try{
+      const rows = await lerPlanilhaArq(f);
+      PIX[qual] = qual==='banco' ? parseBancoPix(rows) : parseTpPix(rows);
+      $(nomeId).textContent = f.name+' · '+PIX[qual].itens.length+' PIX';
+      d.classList.add('ok');
+      rodarPix();
+    }catch(e){
+      PIX[qual]=null; d.classList.remove('ok'); $(nomeId).textContent='';
+      $('pixMsgs').innerHTML = `<div class="msg err">${esc(f.name)}: ${esc(e && e.message ? e.message : String(e))}</div>`;
+    }
+  };
+  inp.addEventListener('change',e=>{ tratar(e.target.files[0]); e.target.value=''; });
+  d.addEventListener('drop',e=>tratar(e.dataTransfer.files[0]));
+}
+ligarDropPix('dropBanco','inBanco','nomeBanco','banco');
+ligarDropPix('dropTp','inTp','nomeTp','tp');
+$('tabCsv').addEventListener('click',()=>abrirAba('csv'));
+$('tabPix').addEventListener('click',()=>abrirAba('pix'));
+$('btnPixXlsx').addEventListener('click',()=>{
+  if(!PIX.res) return;
+  try{ saveFile(PIX.nomeArq, planilhaPix()); }catch(e){ toast('Não foi possível gerar a planilha: '+(e.message||e)); }
+});
+try{ if(sessionStorage.getItem('conc_aba')==='pix') abrirAba('pix'); }catch(e){}
+
 function syncSplit(){ $('splitOpts').style.opacity = $('optSplit').checked?1:.45; }
 $('optSplit').addEventListener('change',syncSplit);
 loadPerfis(); renderPerfis(''); optsToUI(); syncSplit(); renderBackup(); carregarPerfisArquivo();
