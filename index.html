@@ -170,6 +170,33 @@ tr.l-falta td{color:#C00000;font-weight:700}
 tr.l-sobra td{background:#FFF7D6!important;color:#8A6300;font-weight:700}
 .stat.vermelho{border-left-color:#C8372D!important}.stat.azul{border-left-color:#2463B5!important}.stat.amarelo{border-left-color:var(--gold)!important}.stat.verde{border-left-color:var(--primary)!important}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+/* sub-abas do PIX e fita */
+.subabas{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:0 0 14px}
+.subabas button{border:none;min-height:36px;border-radius:9px;background:transparent;color:var(--muted);font-weight:600;padding:7px 16px}
+.subabas button.on{background:var(--brand);color:#fff}
+.fitas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.fita-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2)}
+.fita-card h3{margin:0 0 2px;font-family:var(--disp);font-size:18px;color:var(--brand);word-break:break-all}
+.fita-card .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+.papel{background:#fffef8;border:1px solid #e3dfcf;box-shadow:0 2px 6px rgba(0,0,0,.08);font-family:var(--mono);font-size:13px;padding:12px 16px;max-height:420px;overflow:auto;border-radius:4px;
+  background-image:radial-gradient(circle at 8px 0,transparent 6px,#fffef8 6.5px);background-size:16px 100%}
+.papel .ln{display:flex;justify-content:space-between;gap:10px;line-height:1.55}
+.papel .ln span:first-child{color:#9a9a8a;font-size:11px}
+.papel .sep{border-top:1px dashed #999;margin:6px 0}
+.papel .tot{font-weight:800;font-size:15px}
+#fitaPrint{display:none}
+@media print{
+  body.imprimindo > *:not(#fitaPrint){display:none!important}
+  body.imprimindo #fitaPrint{display:block;font-family:'Courier New',monospace;font-size:10pt;color:#000}
+  body.imprimindo{background:#fff;padding:0}
+  #fitaPrint .pg{page-break-after:always}
+  #fitaPrint .cols{column-count:3;column-gap:22px;column-rule:1px dashed #999}
+  #fitaPrint .ln{display:flex;justify-content:space-between;break-inside:avoid}
+  #fitaPrint .ln span:first-child{color:#777;font-size:8pt}
+  #fitaPrint h1{font-size:13pt;margin:0} #fitaPrint .meta{font-size:8.5pt;margin:2px 0 8px;border-bottom:1px solid #000;padding-bottom:4px}
+  #fitaPrint .tot{font-weight:bold;font-size:11pt;border-top:1px dashed #000;margin-top:4px;padding-top:2px}
+  #fitaPrint .conf{margin-top:10px;font-size:9pt;border-top:1px solid #000;padding-top:4px}
+}
 /* barra fixa com o download, sempre à vista */
 body.com-barra{padding-bottom:84px}
 #barraCsv{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--brand);color:#fff;border-top:4px solid;border-image:var(--faixa) 1;box-shadow:0 -6px 20px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .25s}
@@ -354,6 +381,8 @@ body.com-barra{padding-bottom:84px}
 </div><!-- fim abaCsv -->
 
 <div id="abaPix" class="hidden">
+<div class="subabas"><button id="subConf" class="on">Conferir com o banco</button><button id="subFita">Somar PIX do caixa (fita)</button></div>
+<div id="pixConf">
 <section class="card">
   <h2><span class="step">1</span> Arquivos do dia</h2>
   <p class="sub">Carregue o extrato PIX do <b>banco Sicoob</b> (o correto) e o relatório de PIX do <b>Tech Posto</b>. A conferência sai na hora: o que está no banco e não foi lançado no sistema, o que sobra no sistema e os prováveis erros de digitação do PIX-POS.</p>
@@ -396,9 +425,33 @@ body.com-barra{padding-bottom:84px}
     <p class="small muted" style="margin:0 0 8px">Não mudam o resultado (as quantidades batem), mas vale corrigir no Tech Posto.</p><div id="pixObs"></div></div>
   <details><summary>Ver todas as transações alinhadas</summary><div class="tblwrap" style="margin-top:8px;max-height:480px"><table id="tblPix"></table></div></details>
 </section>
+</div><!-- fim pixConf -->
+<div id="pixFita" class="hidden">
+<section class="card">
+  <h2><span class="step">1</span> Relatório de PIX do caixa (PDF)</h2>
+  <p class="sub">Envie o PDF de PIX do caixa tirado do Tech Posto. A conciliadora soma só a coluna <b>Valor Líquido</b>, confere com o total impresso no relatório e monta uma fita, como a de calculadora, para imprimir e grampear nos comprovantes. Dá para enviar vários caixas de uma vez.</p>
+  <div class="drop" id="dropFita">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8"/></svg>
+    <b>Arraste o PDF aqui</b><br><span class="small">ou clique para escolher</span>
+    <input type="file" id="inFita" multiple accept=".pdf" class="hidden">
+  </div>
+  <div id="fitaMsgs"></div>
+</section>
+<section class="card hidden" id="cardFita">
+  <h2><span class="step">2</span> Fita da soma</h2>
+  <div class="stats" id="fitaStats"></div>
+  <div class="acoes">
+    <button class="gold big" id="btnFitaPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Baixar fita em PDF para imprimir</button>
+    <button id="btnFitaPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Imprimir</button>
+    <button class="ghost" id="btnFitaLimpar">Limpar</button>
+  </div>
+  <div class="fitas" id="fitas"></div>
+</section>
+</div><!-- fim pixFita -->
 </div><!-- fim abaPix -->
 </main>
 <footer>Posto Trevo · Conciliadora de Cartões · os relatórios são lidos só no seu navegador</footer>
+<div id="fitaPrint"></div>
 <div id="barraCsv" aria-live="polite"><div class="in">
   <div class="res" id="barraRes"></div>
   <button class="lite" id="btnVer">Ver resultado</button>
@@ -1670,6 +1723,210 @@ $('btnPixXlsx').addEventListener('click',()=>{
   });
 });
 try{ if(sessionStorage.getItem('conc_aba')==='pix') abrirAba('pix'); }catch(e){}
+
+/* ================== Soma dos PIX do caixa (fita de calculadora) ================== */
+const FITA = {arqs:[]};
+function abrirSubPix(q){
+  const f = q==='fita';
+  $('pixConf').classList.toggle('hidden', f); $('pixFita').classList.toggle('hidden', !f);
+  $('subConf').classList.toggle('on', !f); $('subFita').classList.toggle('on', f);
+  try{ sessionStorage.setItem('conc_subpix', q); }catch(e){}
+}
+$('subConf').addEventListener('click',()=>abrirSubPix('conf'));
+$('subFita').addEventListener('click',()=>abrirSubPix('fita'));
+try{ if(sessionStorage.getItem('conc_subpix')==='fita') abrirSubPix('fita'); }catch(e){}
+const RE_MOEDA = /^-?\d{1,3}(\.\d{3})*,\d{2}$|^-?\d+,\d{2}$/;
+async function lerFitaPdf(file){
+  if(typeof pdfjsLib==='undefined') throw new Error('A biblioteca de PDF não carregou. Verifique a internet e recarregue a página.');
+  try{ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }catch(e){}
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data:new Uint8Array(buf), isEvalSupported:false, disableFontFace:true}).promise;
+  const linhas=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p); const tc=await page.getTextContent();
+    const items=tc.items.filter(it=>it.str && it.str.trim()).map(it=>({x:it.transform[4], y:it.transform[5], w:it.width||0, h:Math.abs(it.transform[3])||it.height||8, s:despace(it.str.replace(/\u00a0/g,' ').trim())}));
+    groupLines(items, 0.8, p).forEach(l=>linhas.push(l));
+  }
+  return extrairFita(linhas, file.name);
+}
+// Em cada linha com data e valores, pega o valor embaixo da coluna "VALOR LÍQUIDO"
+function extrairFita(linhas, nome){
+  let colLiq = null;
+  for(const l of linhas){ const c = l.cells.find(c=>/^l[ií]quido$/i.test(c.s.trim()) || /valor l[ií]quido/i.test(c.s)); if(c){ colLiq = c; break; } }
+  const itens=[]; let totRel=null, qtdRel=null, mov='';
+  for(const l of linhas){
+    const txt = l.cells.map(c=>c.s).join(' ');
+    const mT = txt.match(/total\s+l[ií]quido\s*:?\s*(r\$)?\s*(-?[\d.]+,\d{2})/i); if(mT){ totRel = parseMoney(mT[2]); continue; }
+    const mQ = txt.match(/(\d+)\s+registros?/i); if(mQ && !/\d{2}\/\d{2}\/\d{2}/.test(txt)){ qtdRel = +mQ[1]; continue; }
+    if(/total/i.test(txt)) continue;
+    if(!/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(txt)) continue;
+    if(/impress[aã]o/i.test(txt)) continue;
+    // valores da linha (células podem ter vários tokens)
+    const vals=[];
+    l.cells.forEach(c=>{
+      const toks=c.s.split(/\s+/); const cw=(c.x1-c.x0)/Math.max(1,c.s.length);
+      let pos=0; toks.forEach(t=>{ const i=c.s.indexOf(t,pos); pos=i+t.length; if(RE_MOEDA.test(t)) vals.push({v:parseMoney(t), x1:c.x0+(i+t.length)*cw, x0:c.x0+i*cw}); });
+    });
+    if(!vals.length) continue;
+    let esc = vals[vals.length-1];
+    if(colLiq){ let bd=Infinity; vals.forEach(v=>{ const d=Math.abs(v.x1-colLiq.x1); if(d<bd){ bd=d; esc=v; } }); }
+    const cod = (txt.match(/^\s*(\d{5,})/)||[])[1]||'';
+    const dt = (txt.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/)||[])[0]||'';
+    if(!mov) mov = dt;
+    itens.push({v:esc.v, cod, dt});
+  }
+  if(!itens.length) throw new Error('Não encontrei linhas de PIX com valor neste PDF.');
+  const total = Math.round(itens.reduce((s,i)=>s+i.v,0)*100)/100;
+  return {nome, itens, total, totRel, qtdRel, mov};
+}
+function confFita(f){
+  const okT = f.totRel==null || Math.abs(f.totRel-f.total)<0.005;
+  const okQ = f.qtdRel==null || f.qtdRel===f.itens.length;
+  return {ok: okT && okQ, okT, okQ, temRef: f.totRel!=null};
+}
+function renderFitas(){
+  const A = FITA.arqs;
+  $('cardFita').classList.toggle('hidden', !A.length);
+  if(!A.length) return;
+  const geral = Math.round(A.reduce((s,f)=>s+f.total,0)*100)/100, qtd = A.reduce((s,f)=>s+f.itens.length,0);
+  const ruins = A.filter(f=>!confFita(f).ok);
+  $('fitaStats').innerHTML =
+    `<div class="stat verde"><div class="v">R$ ${brl(geral)}</div><div class="k">Total líquido${A.length>1?' · '+A.length+' caixas':''}</div></div>`+
+    `<div class="stat azul"><div class="v">${qtd}</div><div class="k">PIX somados</div></div>`+
+    `<div class="stat ${ruins.length?'vermelho':'amarelo'}"><div class="v">${ruins.length?'Diferença':'Conferido'}</div><div class="k">${ruins.length?'confira o relatório':'bate com o total do relatório'}</div></div>`;
+  $('fitas').innerHTML = A.map((f,k)=>{
+    const c = confFita(f);
+    const lin = f.itens.map(it=>`<div class="ln" style="justify-content:flex-end"><span style="color:inherit;font-size:inherit">${brl(it.v)} +</span></div>`).join('');
+    const conf = c.temRef ? (c.ok ? `<div class="msg ok">Bate com o relatório: Total Líquido R$ ${brl(f.totRel)}${f.qtdRel!=null?' · '+f.qtdRel+' registros':''}.</div>`
+      : `<div class="msg err">Não bate com o relatório: ${!c.okT?'Total Líquido impresso R$ '+brl(f.totRel)+' x soma R$ '+brl(f.total)+'. ':''}${!c.okQ?'Relatório diz '+f.qtdRel+' registros, foram lidos '+f.itens.length+'.':''}</div>`)
+      : `<div class="msg warn">O PDF não traz o "Total Liquido" para conferir.</div>`;
+    return `<div class="fita-card"><h3>${esc(f.nome)}</h3><div class="meta">Movimento ${esc(f.mov||'—')} · ${f.itens.length} PIX</div>${conf}
+      <div class="papel">${lin}<div class="sep"></div><div class="ln tot"><span style="color:inherit;font-size:inherit">TOTAL</span><span>${brl(f.total)} *</span></div></div>
+      <div style="margin-top:8px;text-align:right"><button class="ghost" data-rm="${k}">Remover</button></div></div>`;
+  }).join('');
+  $('fitas').querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',e=>{ FITA.arqs.splice(+e.target.dataset.rm,1); renderFitas(); }));
+}
+async function addFitas(list){
+  const arr=[...list]; if(!arr.length) return;
+  $('fitaMsgs').innerHTML = '<div class="msg ok">Lendo…</div>';
+  const erros=[];
+  for(const f of arr){
+    try{ FITA.arqs.push(await lerFitaPdf(f)); }catch(e){ erros.push(f.name+': '+(e && e.message ? e.message : e)); }
+  }
+  $('fitaMsgs').innerHTML = erros.map(t=>`<div class="msg err">${esc(t)}</div>`).join('');
+  renderFitas();
+}
+(function(){
+  const d=$('dropFita'), inp=$('inFita');
+  d.addEventListener('click',()=>inp.click());
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); d.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{ e.preventDefault(); d.classList.remove('over'); }));
+  d.addEventListener('drop',e=>addFitas(e.dataTransfer.files));
+  inp.addEventListener('change',e=>{ addFitas(e.target.files); e.target.value=''; });
+})();
+$('btnFitaLimpar').addEventListener('click',()=>{ FITA.arqs=[]; renderFitas(); $('fitaMsgs').innerHTML=''; });
+
+/* PDF simples (fonte Courier, sem bibliotecas) com a fita em 3 colunas por página A4 */
+function pdfSimples(paginas){
+  const W=595, H=842;
+  const esc1 = s => { let o=''; for(const ch of String(s)){ let c=ch.charCodeAt(0); if(c>255) c=63; const b=String.fromCharCode(c); o += (b==='('||b===')'||b==='\\') ? '\\'+b : b; } return o; };
+  const objs = [];
+  const add = s => { objs.push(s); return objs.length; };
+  const cat = add(''), pags = add(''), f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'), f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=[];
+  paginas.forEach(ops=>{
+    let c='';
+    ops.forEach(o=>{
+      if(o.t==='txt'){
+        const sz=o.sz||9, w=String(o.s).length*sz*0.6;
+        const x = o.al==='r' ? o.x-w : (o.al==='c' ? o.x-w/2 : o.x);
+        c += `${o.cinza?'0.45 g ':''}BT /${o.b?'F2':'F1'} ${sz} Tf 1 0 0 1 ${x.toFixed(2)} ${o.y.toFixed(2)} Tm (${esc1(o.s)}) Tj ET${o.cinza?' 0 g':''}\n`;
+      } else if(o.t==='lin'){
+        c += `${o.w||0.6} w ${o.tr?'[2 2] 0 d ':''}${o.x1.toFixed(2)} ${o.y1.toFixed(2)} m ${o.x2.toFixed(2)} ${o.y2.toFixed(2)} l S${o.tr?' [] 0 d':''}\n`;
+      }
+    });
+    const cs = add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pags} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`));
+  });
+  objs[cat-1] = `<< /Type /Catalog /Pages ${pags} 0 R >>`;
+  objs[pags-1] = `<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const offs=[];
+  objs.forEach((o,i)=>{ offs.push(out.length); out += `${i+1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length+1}\n0000000000 65535 f \n` + offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(out.length); for(let i=0;i<out.length;i++) bytes[i]=out.charCodeAt(i)&255;
+  return bytes;
+}
+function agoraTxt(){ const d=new Date(); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function paginasFita(){
+  const W=595, M=34, topo=842-34, base=58, lh=10.6, ncol=3, gap=18;
+  const cw=(W-2*M-(ncol-1)*gap)/ncol;
+  const pages=[];
+  FITA.arqs.forEach(f=>{
+    const c = confFita(f);
+    const linhas = f.itens.map((it,i)=>({seq:String(i+1).padStart(3,'0'), val:brl(it.v)+' +'}));
+    let idx=0, pagina=0;
+    const porCol = Math.floor((topo-64-base-34)/lh);
+    while(idx<linhas.length || pagina===0){
+      const ops=[]; pagina++;
+      ops.push({t:'txt', x:M, y:topo, s:'POSTO TREVO - SOMA DOS PIX DO CAIXA (VALOR LIQUIDO)', sz:12, b:true});
+      ops.push({t:'txt', x:M, y:topo-15, s:`Arquivo: ${f.nome}`, sz:8.5});
+      ops.push({t:'txt', x:M, y:topo-27, s:`Movimento: ${f.mov||'-'}    Somado em: ${agoraTxt()}    Folha ${pagina}`, sz:8.5});
+      ops.push({t:'lin', x1:M, y1:topo-34, x2:W-M, y2:topo-34, w:0.8});
+      const y0 = topo-50;
+      for(let col=0; col<ncol && idx<linhas.length; col++){
+        const xl = M+col*(cw+gap), xr = xl+cw;
+        if(col>0) ops.push({t:'lin', x1:xl-gap/2, y1:y0+8, x2:xl-gap/2, y2:base+30, w:0.4, tr:true});
+        let y=y0;
+        for(let r=0; r<porCol && idx<linhas.length; r++, idx++){
+          ops.push({t:'txt', x:xr, y, s:linhas[idx].val, sz:9.5, al:'r'});
+          y -= lh;
+        }
+        if(idx>=linhas.length){
+          // total no fim da fita
+          ops.push({t:'lin', x1:xl+20, y1:y+2, x2:xr, y2:y+2, w:1});
+          ops.push({t:'txt', x:xr, y:y-11, s:brl(f.total)+' *', sz:12, b:true, al:'r'});
+          ops.push({t:'txt', x:xl, y:y-11, s:'TOTAL', sz:9, b:true});
+        }
+      }
+      ops.push({t:'lin', x1:M, y1:base+14, x2:W-M, y2:base+14, w:0.6});
+      const conf = !c.temRef ? 'Relatorio sem "Total Liquido" para conferir.' :
+        (c.ok ? `Conferido: soma R$ ${brl(f.total)} = Total Liquido do relatorio R$ ${brl(f.totRel)}${f.qtdRel!=null?' ('+f.qtdRel+' registros)':''}  OK`
+              : `ATENCAO: soma R$ ${brl(f.total)} x relatorio R$ ${brl(f.totRel)}${f.qtdRel!=null?' / '+f.qtdRel+' registros x '+f.itens.length+' lidos':''}`);
+      ops.push({t:'txt', x:M, y:base, s:conf, sz:8.5, b:!c.ok});
+      ops.push({t:'txt', x:M, y:base-24, s:'Conferido por: ______________________________    Data: ____/____/______', sz:8.5});
+      pages.push(ops);
+      if(idx>=linhas.length) break;
+    }
+  });
+  if(FITA.arqs.length>1){
+    const ops=[]; let y=842-34;
+    ops.push({t:'txt', x:34, y, s:'POSTO TREVO - RESUMO DOS CAIXAS (PIX - VALOR LIQUIDO)', sz:12, b:true}); y-=15;
+    ops.push({t:'txt', x:34, y, s:'Somado em: '+agoraTxt(), sz:8.5}); y-=10;
+    ops.push({t:'lin', x1:34, y1:y, x2:561, y2:y, w:0.8}); y-=16;
+    FITA.arqs.forEach(f=>{ ops.push({t:'txt', x:34, y, s:(f.nome.length>48?f.nome.slice(0,45)+'...':f.nome)+`  (${f.itens.length} PIX)`, sz:9.5}); ops.push({t:'txt', x:561, y, s:brl(f.total)+' +', sz:9.5, al:'r'}); y-=14; });
+    ops.push({t:'lin', x1:400, y1:y+6, x2:561, y2:y+6, w:1});
+    const g = Math.round(FITA.arqs.reduce((s,f)=>s+f.total,0)*100)/100;
+    ops.push({t:'txt', x:34, y:y-8, s:'TOTAL GERAL', sz:10, b:true}); ops.push({t:'txt', x:561, y:y-8, s:brl(g)+' *', sz:12, b:true, al:'r'});
+    pages.push(ops);
+  }
+  return pages;
+}
+$('btnFitaPdf').addEventListener('click',()=>{
+  if(!FITA.arqs.length) return;
+  const f0 = FITA.arqs[0]; const mov = (f0.mov||'').replace(/\//g,'-');
+  saveFile(`fita_pix_${mov||'caixa'}.pdf`, pdfSimples(paginasFita()));
+});
+$('btnFitaPrint').addEventListener('click',()=>{
+  const P = $('fitaPrint');
+  P.innerHTML = FITA.arqs.map(f=>{ const c=confFita(f); return `<div class="pg"><h1>POSTO TREVO · Soma dos PIX do caixa (valor líquido)</h1><div class="meta">${esc(f.nome)} · Movimento ${esc(f.mov||'—')} · Somado em ${agoraTxt()}</div>
+    <div class="cols">${f.itens.map(it=>`<div class="ln" style="justify-content:flex-end"><span style="color:#000;font-size:10pt">${brl(it.v)} +</span></div>`).join('')}<div class="ln tot"><span>TOTAL</span><span>${brl(f.total)} *</span></div></div>
+    <div class="conf">${c.temRef?(c.ok?'Conferido com o Total Líquido do relatório: R$ '+brl(f.totRel)+' — OK':'ATENÇÃO: relatório R$ '+brl(f.totRel)+' x soma R$ '+brl(f.total)):''}<br><br>Conferido por: ______________________ Data: ___/___/_____</div></div>`; }).join('');
+  document.body.classList.add('imprimindo');
+  try{ window.print(); }catch(e){ toast('Use "Baixar fita em PDF" para imprimir'); }
+  setTimeout(()=>document.body.classList.remove('imprimindo'), 1000);
+});
 
 function syncSplit(){ $('splitOpts').style.opacity = $('optSplit').checked?1:.45; }
 $('optSplit').addEventListener('change',syncSplit);
