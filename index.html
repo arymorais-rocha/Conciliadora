@@ -190,7 +190,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   body.imprimindo #fitaPrint{display:block;font-family:'Courier New',monospace;font-size:10pt;color:#000}
   body.imprimindo{background:#fff;padding:0}
   #fitaPrint .pg{page-break-after:always}
-  #fitaPrint .cols{column-count:3;column-gap:22px;column-rule:1px dashed #999}
+  #fitaPrint .cols{width:62mm;margin:0 auto;border-left:1px dashed #999;border-right:1px dashed #999;padding:0 4mm}
   #fitaPrint .ln{display:flex;justify-content:space-between;break-inside:avoid}
   #fitaPrint .ln span:first-child{color:#777;font-size:8pt}
   #fitaPrint h1{font-size:13pt;margin:0} #fitaPrint .meta{font-size:8.5pt;margin:2px 0 8px;border-bottom:1px solid #000;padding-bottom:4px}
@@ -1860,8 +1860,8 @@ function pdfSimples(paginas){
 }
 function agoraTxt(){ const d=new Date(); return pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
 function paginasFita(){
-  const W=595, M=34, topo=842-34, base=58, lh=10.6, ncol=3, gap=18;
-  const cw=(W-2*M-(ncol-1)*gap)/ncol;
+  const W=595, M=34, topo=842-34, base=58, lh=10.6, ncol=1, gap=0;
+  const cw=190, xIni=(W-cw)/2;   // uma coluna só, centralizada, como fita de calculadora
   const pages=[];
   FITA.arqs.forEach(f=>{
     const c = confFita(f);
@@ -1872,12 +1872,13 @@ function paginasFita(){
       const ops=[]; pagina++;
       ops.push({t:'txt', x:M, y:topo, s:'POSTO TREVO - SOMA DOS PIX DO CAIXA (VALOR LIQUIDO)', sz:12, b:true});
       ops.push({t:'txt', x:M, y:topo-15, s:`Arquivo: ${f.nome}`, sz:8.5});
-      ops.push({t:'txt', x:M, y:topo-27, s:`Movimento: ${f.mov||'-'}    Somado em: ${agoraTxt()}    Folha ${pagina}`, sz:8.5});
+      ops.push({t:'txt', x:M, y:topo-27, s:`Movimento: ${f.mov||'-'}    Somado em: ${agoraTxt()}    Folha ${pagina} de ${Math.max(1,Math.ceil(linhas.length/porCol))}`, sz:8.5});
       ops.push({t:'lin', x1:M, y1:topo-34, x2:W-M, y2:topo-34, w:0.8});
       const y0 = topo-50;
       for(let col=0; col<ncol && idx<linhas.length; col++){
-        const xl = M+col*(cw+gap), xr = xl+cw;
-        if(col>0) ops.push({t:'lin', x1:xl-gap/2, y1:y0+8, x2:xl-gap/2, y2:base+30, w:0.4, tr:true});
+        const xl = xIni, xr = xl+cw-14;
+        ops.push({t:'lin', x1:xl-12, y1:y0+12, x2:xl-12, y2:base+30, w:0.4, tr:true});
+        ops.push({t:'lin', x1:xl+cw, y1:y0+12, x2:xl+cw, y2:base+30, w:0.4, tr:true});
         let y=y0;
         for(let r=0; r<porCol && idx<linhas.length; r++, idx++){
           ops.push({t:'txt', x:xr, y, s:linhas[idx].val, sz:9.5, al:'r'});
@@ -1894,8 +1895,10 @@ function paginasFita(){
       const conf = !c.temRef ? 'Relatorio sem "Total Liquido" para conferir.' :
         (c.ok ? `Conferido: soma R$ ${brl(f.total)} = Total Liquido do relatorio R$ ${brl(f.totRel)}${f.qtdRel!=null?' ('+f.qtdRel+' registros)':''}  OK`
               : `ATENCAO: soma R$ ${brl(f.total)} x relatorio R$ ${brl(f.totRel)}${f.qtdRel!=null?' / '+f.qtdRel+' registros x '+f.itens.length+' lidos':''}`);
-      ops.push({t:'txt', x:M, y:base, s:conf, sz:8.5, b:!c.ok});
-      ops.push({t:'txt', x:M, y:base-24, s:'Conferido por: ______________________________    Data: ____/____/______', sz:8.5});
+      if(idx>=linhas.length){
+        ops.push({t:'txt', x:M, y:base, s:conf, sz:8.5, b:!c.ok});
+        ops.push({t:'txt', x:M, y:base-24, s:'Conferido por: ______________________________    Data: ____/____/______', sz:8.5});
+      } else ops.push({t:'txt', x:W/2, y:base, s:'continua na folha seguinte...', sz:8.5, al:'c', cinza:true});
       pages.push(ops);
       if(idx>=linhas.length) break;
     }
