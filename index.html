@@ -396,11 +396,11 @@ body.com-barra{padding-bottom:84px}
       <input type="file" id="inBanco" accept=".xlsx,.xls,.csv,.ods" class="hidden">
     </div>
     <div class="drop" id="dropTp">
-      <div class="dt">Relatório do Tech Posto</div><div class="ds">PIX.xls (PIX SICOOB e PIX-POS)</div>
+      <div class="dt">Relatório do Tech Posto</div><div class="ds">PIX.xls (com autorização) ou PDF</div>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9h6M7 12h10"/></svg>
       <b>Arraste ou clique</b>
       <div class="df" id="nomeTp"></div>
-      <input type="file" id="inTp" accept=".xls,.xlsx,.csv,.ods" class="hidden">
+      <input type="file" id="inTp" accept=".xls,.xlsx,.csv,.ods,.pdf" class="hidden">
     </div>
   </div>
   <div class="drop" id="dropExtra" style="margin-top:12px;padding:14px 16px;text-align:left;display:flex;gap:14px;align-items:center">
@@ -408,7 +408,7 @@ body.com-barra{padding-bottom:84px}
     <div><b style="font-size:15px">Opcional: relatório do Tech Posto do dia seguinte (ou anterior)</b><br>
     <span class="small">Para achar PIX feitos perto da meia-noite que o caixa lançou no movimento do outro dia. A conferência procura nele só as transações que estão faltando.</span>
     <div class="df" id="nomeExtra" style="margin-top:4px;font-weight:600;color:var(--primary)"></div></div>
-    <input type="file" id="inExtra" accept=".xls,.xlsx,.csv,.ods" class="hidden">
+    <input type="file" id="inExtra" accept=".xls,.xlsx,.csv,.ods,.pdf" class="hidden">
   </div>
   <div id="pixMsgs"></div>
 </section>
@@ -1455,7 +1455,7 @@ function conciliarPix(bk, tp){
     if(i>=0) liga(t,i,'ID/TxID completo', Math.abs(bk[i].v-t.v)<0.005?'ok':'val');
   });
   // 2) PIX-POS: autorização curta = final do TxID (ou do ID quando não há TxID), mesmo valor
-  const curtas = tp.filter(t=>t.m<0 && t.aut.length<=8);
+  const curtas = tp.filter(t=>t.m<0 && t.aut && t.aut.length<=8);
   curtas.forEach(t=>{
     const a=t.aut.toUpperCase();
     const i=bk.findIndex((b,k)=>!usados.has(k) && finalBanco(b).endsWith(a) && Math.abs(b.v-t.v)<0.005);
@@ -1513,8 +1513,13 @@ function procurarFalta(b){
   const fin = finalBanco(b);
   const r = {prov: fin.slice(-4), achado:null, dica:''};
   if(PIX.extra){
-    const t = PIX.extra.itens.find(t=>Math.abs(t.v-b.v)<0.005 && ((t.nsu && t.nsu===b.id) || t.aut===b.txid || t.aut===b.id || (t.aut.length<=8 && fin.endsWith(t.aut.toUpperCase()))));
-    if(t) r.achado = t;
+    if(PIX.extra.semAut){
+      const n = PIX.extra.itens.filter(t=>Math.abs(t.v-b.v)<0.005).length;
+      if(n) r.extraVal = n;
+    } else {
+      const t = PIX.extra.itens.find(t=>Math.abs(t.v-b.v)<0.005 && ((t.nsu && t.nsu===b.id) || (t.aut && (t.aut===b.txid || t.aut===b.id || (t.aut.length<=8 && fin.endsWith(t.aut.toUpperCase()))))));
+      if(t) r.achado = t;
+    }
   }
   const h = b.d && b.d.t ? b.d.t.h : null;
   const somaDia = n => { const dt=new Date(Date.UTC(b.d.y,b.d.m-1,b.d.d+n)); return pad2(dt.getUTCDate())+'/'+pad2(dt.getUTCMonth()+1)+'/'+dt.getUTCFullYear(); };
@@ -1522,6 +1527,7 @@ function procurarFalta(b){
   else if(h!=null && h>=22) r.dica = `Feito às ${pad2(b.d.t.h)}:${pad2(b.d.t.mi)}, perto da meia-noite: procure no movimento de ${somaDia(1)} (caixa da virada), autorização ${r.prov}.`;
   else if(h!=null && h<7) r.dica = `Feito de madrugada (${pad2(b.d.t.h)}:${pad2(b.d.t.mi)}): confira o caixa da virada, inclusive o movimento de ${somaDia(-1)}, autorização ${r.prov}.`;
   else r.dica = `Procure a autorização ${r.prov} no caixa do dia ${somaDia(0)}; se não achar, o PIX não foi lançado.`;
+  if(r.extraVal) r.dica += ` No outro relatório do Tech Posto há ${r.extraVal} PIX de R$ ${brl(b.v)} (o PDF não tem autorização para confirmar).`;
   return r;
 }
 function rodarPix(){
@@ -1542,6 +1548,7 @@ function rodarPix(){
   const dif = Math.round((totB-totT)*100)/100;
   let al = PIX.banco.periodo ? `<div class="small muted" style="margin-bottom:4px">Período do extrato do Sicoob: <b>${esc(PIX.banco.periodo)}</b></div>` : '';
   const divs = A.resumo.filter(r=>r.d!==0);
+  if(PIX.tp.semAut) al += `<div class="msg warn">Relatório do Tech Posto em PDF (sem autorização): a conferência é por valor e quantidade. Quando faltar algum PIX, aparecem as transações do Sicoob daquele valor que podem ser a que falta.</div>`;
   if(!divs.length) al += `<div class="msg ok">Tudo certo: para cada valor, a quantidade de PIX no Sicoob é igual à do Tech Posto (${bk.length} PIX, R$ ${brl(totB)}).</div>`;
   else al += `<div class="msg err">${divs.length} valor(es) com quantidade diferente. Diferença total: R$ ${brl(dif)} (Sicoob − Tech Posto).</div>`;
   $('pixAlerta').innerHTML = al;
@@ -1549,7 +1556,7 @@ function rodarPix(){
   $('pixDiv').innerHTML = divs.length ? `<div class="tblwrap"><table><thead><tr><th class="num">Valor</th><th class="num">Qtd Sicoob</th><th class="num">Qtd Tech Posto</th><th>Situação</th><th>Prováveis transações</th></tr></thead><tbody>${
     divs.map(r=>{
       const st = r.d>0?'falta':'sobra';
-      const quais = r.d>0 ? r.faltam.map(b=>`${esc(b.dt)} · ${esc(b.pag)} · final ${esc(finalBanco(b).slice(-4))}`).join('<br>')
+      const quais = r.d>0 ? (PIX.tp.semAut ? `PDF sem autorização: ${r.d} das ${r.qb} transações de R$ ${brl(r.v)} do Sicoob (veja a lista abaixo)` : r.faltam.map(b=>`${esc(b.dt)} · ${esc(b.pag)} · final ${esc(finalBanco(b).slice(-4))}`).join('<br>'))
                           : r.sobram.map(t=>`Tech Posto: autorização ${esc(t.aut)}${t.sec?' ('+esc(t.sec)+')':''}`).join('<br>');
       return `<tr class="l-${st}"><td class="num">${brl(r.v)}</td><td class="num">${r.qb}</td><td class="num">${r.qt}</td><td>${tag(st)} ${Math.abs(r.d)}</td><td style="white-space:normal;font-weight:500">${quais}</td></tr>`;
     }).join('')
@@ -1565,11 +1572,26 @@ function rodarPix(){
   }</tbody>`;
   PIX.obs = obs;
   // lista das transações que faltam, com a provável autorização
-  const faltas = A.linhas.filter(l=>l.st==='falta').map(l=>Object.assign({b:l.b}, procurarFalta(l.b)));
+  let faltas;
+  if(PIX.tp.semAut){
+    // sem autorização não dá para saber qual é: lista as candidatas do mesmo valor (perto da meia-noite primeiro)
+    faltas = [];
+    const hr = b => b.d && b.d.t ? b.d.t.h : 12, perto = b => hr(b)>=22 || hr(b)<7;
+    A.resumo.filter(r=>r.d>0).forEach(r=>{
+      const cands = bk.filter(b=>Math.round(b.v*100)===Math.round(r.v*100)).sort((x,y)=>(perto(y)-perto(x)) || x.dt.localeCompare(y.dt));
+      const np = cands.filter(perto).length;
+      const mostra = np ? cands.slice(0, Math.max(np, Math.min(r.d, cands.length))) : cands.slice(0, Math.min(10, cands.length));
+      mostra.forEach((b,i)=>{
+        const pf = procurarFalta(b);
+        pf.dica = `Falta(m) ${r.d} de ${r.qb} PIX de R$ ${brl(r.v)}; esta é uma das possíveis. ` + pf.dica + (i===mostra.length-1 && cands.length>mostra.length ? ` (há mais ${cands.length-mostra.length} PIX de R$ ${brl(r.v)} no Sicoob)` : '');
+        faltas.push(Object.assign({b, cand:true}, pf));
+      });
+    });
+  } else faltas = A.linhas.filter(l=>l.st==='falta').map(l=>Object.assign({b:l.b}, procurarFalta(l.b)));
   PIX.faltas = faltas;
   if(faltas.length){
     const achados = faltas.filter(f=>f.achado).length;
-    $('pixDiv').insertAdjacentHTML('beforeend', `<div class="gt" style="font-family:var(--disp);font-weight:700;font-size:17px;color:#C00000;margin:16px 0 8px">Transações faltando no Tech Posto: onde procurar</div>
+    $('pixDiv').insertAdjacentHTML('beforeend', `<div class="gt" style="font-family:var(--disp);font-weight:700;font-size:17px;color:#C00000;margin:16px 0 8px">${PIX.tp.semAut?'Possíveis transações faltando no Tech Posto':'Transações faltando no Tech Posto: onde procurar'}</div>
       ${PIX.extra ? `<div class="msg ${achados?'ok':'warn'}">${achados} de ${faltas.length} encontrada(s) no relatório "${esc(PIX.extra.nome||'')}" (lançadas com a data de movimento errada).</div>` : ''}
       <div class="tblwrap"><table><thead><tr><th>Data/Hora (Sicoob)</th><th class="num">Valor</th><th>Pagador</th><th>Provável autorização</th><th>Onde procurar</th></tr></thead><tbody>${
       faltas.map(f=>`<tr class="${f.achado?'':'l-falta'}"><td>${esc(f.b.dt)}</td><td class="num">${brl(f.b.v)}</td><td style="white-space:normal;max-width:200px">${esc(f.b.pag)}</td><td><b style="font-size:15px">${esc(f.prov)}</b></td><td style="white-space:normal;min-width:260px;font-weight:500">${f.achado?'<span class="tag ok">ENCONTRADO</span> '+esc(f.dica.replace(/^ENCONTRADO /,'')):esc(f.dica)}</td></tr>`).join('')
@@ -1654,10 +1676,11 @@ function planilhaPix(X){
   const iniF = r3.length + 3; // linha (1-based) do título da lista de faltantes
   const faltas = PIX.faltas || [];
   if(faltas.length){
-    r3.push([],[],['TRANSAÇÕES FALTANDO NO TECH POSTO: VALOR E PROVÁVEL AUTORIZAÇÃO'],[],
+    r3.push([],[],[PIX.tp.semAut ? 'POSSÍVEIS TRANSAÇÕES FALTANDO NO TECH POSTO (PDF SEM AUTORIZAÇÃO: UMA DAS LISTADAS EM CADA VALOR)' : 'TRANSAÇÕES FALTANDO NO TECH POSTO: VALOR E PROVÁVEL AUTORIZAÇÃO'],[],
       ['Data/Hora (Sicoob)','Valor','Provável autorização (4 últimos)','Pagador','Autorização completa (TxID)','ID Transação (Sicoob)','Onde procurar']);
     faltas.forEach(f=>r3.push([f.b.dt, Math.round(f.b.v*100)/100, f.prov, f.b.pag, f.b.txid, f.b.id, f.dica]));
-    r3.push(['TOTAL FALTANDO', Math.round(faltas.reduce((s,f)=>s+f.b.v,0)*100)/100, faltas.length+' transação(ões)']);
+    if(PIX.tp.semAut){ const df=A.resumo.filter(r=>r.d>0); r3.push(['TOTAL FALTANDO', Math.round(df.reduce((s,r)=>s+r.v*r.d,0)*100)/100, df.reduce((s,r)=>s+r.d,0)+' transação(ões)']); }
+    else r3.push(['TOTAL FALTANDO', Math.round(faltas.reduce((s,f)=>s+f.b.v,0)*100)/100, faltas.length+' transação(ões)']);
   }
   const ws3 = X.utils.aoa_to_sheet(r3);
   money(ws3,['C'],4,8); money(ws3,['B'],14,r3.length);
@@ -1695,10 +1718,18 @@ function ligarDropPix(dropId, inId, nomeId, qual){
     if(!f) return;
     $('pixMsgs').innerHTML='';
     try{
-      const rows = await lerPlanilhaArq(f);
-      PIX[qual] = qual==='banco' ? parseBancoPix(rows) : parseTpPix(rows);
+      if(qual!=='banco' && /\.pdf$/i.test(f.name)){
+        // PDF do Tech Posto: só valores (coluna Valor Líquido), sem autorização
+        const fp = await lerFitaPdf(f);
+        PIX[qual] = {itens: fp.itens.map((it,i)=>({linha:i+1, sec:'PDF', cod:it.cod, aut:'', nsu:'', dt:it.dt, v:it.v})), semAut:true, totRel:fp.totRel, qtdRel:fp.qtdRel};
+      } else {
+        const rows = await lerPlanilhaArq(f);
+        PIX[qual] = qual==='banco' ? parseBancoPix(rows) : parseTpPix(rows);
+      }
       if(qual==='extra') PIX.extra.nome = f.name;
-      $(nomeId).textContent = f.name+' · '+PIX[qual].itens.length+' PIX';
+      const X0 = PIX[qual]; let extraTxt = '';
+      if(X0.semAut && X0.totRel!=null){ const sm=X0.itens.reduce((a,t)=>a+t.v,0); extraTxt = Math.abs(sm-X0.totRel)<0.005 ? ' · confere com o Total Líquido' : ' · ATENÇÃO: não bate com o Total Líquido do PDF'; }
+      $(nomeId).textContent = f.name+' · '+X0.itens.length+' PIX'+(X0.semAut?' (PDF, sem autorização)':'')+extraTxt;
       d.classList.add('ok');
       rodarPix();
     }catch(e){
